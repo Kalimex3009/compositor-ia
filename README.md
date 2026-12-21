@@ -6,14 +6,16 @@ Sintetizador gratuito que compone canciones con armonías, en el navegador. Sin 
 
 ## Qué hace
 
-- **Dos estilos:** occidental (acordes y melodía) o budista/meditativo con **ragas** de la tradición clásica de la India.
+- **Tres estilos:** occidental (acordes y melodía), budista/meditativo con **ragas** de la tradición clásica de la India, o **clásico** con obras de concierto en arreglos breves.
 - **Compone** canciones de 20 compases con estructura de Estrofa, Coro, Estrofa, Coro y Final.
 - **Modo raga:** Alap, Tema, Variación y Serenidad, con bordón tipo tanpura, sitar, bansuri, tabla y cuenco tibetano.
 - **Armonías:** segunda voz una tercera diatónica por debajo, más una tercera por encima en los coros.
 - **Capas:** pad de acordes, bajo, melodía y batería sintetizada.
 - **Escalas y ragas:** elige mayor, menor, dórica o lidia, u ocho ragas (Bhairav, Yaman, Bhairavi, Kafi, Miyan ki Todi, Malkauns, Bhoopali, Darbari Kanada), o deja que la app escoja. La tonalidad es aleatoria.
 - **Instrumentos:** dieciséis timbres para la melodía (suave, flauta, retro, brillante, piano, campanas, cuerdas, órgano, guitarra, marimba, bajo sintético, coros, sitar, bansuri, cuenco tibetano y tanpura).
-- **Controles:** tempo, creatividad de la melodía, volumen, reverb, eco, **calidez** del timbre, escala al componer y encendido de armonías y batería.
+- **Controles:** tempo, creatividad de la melodía, volumen, reverb, eco, **calidez** del timbre, escala u obra al componer, y encendido de armonías y batería.
+- **Mezclador de pistas:** cada pista se puede silenciar, aislar, repetir en bucle y ajustar de volumen por separado.
+- **Bucle y metrónomo:** botón de bucle para repetir la pieza sin parar y clic por pulso para estudiar.
 - **Sonido cálido y mateizado:** un filtro paso bajo y un estante de agudos en el master recortan el filo brillante, y cada instrumento tiene su propio corte de frecuencias altas.
 - **Tabla al frente:** en el modo raga la percusión lleva el pulso con presencia clara sobre el bordón y la melodía.
 - **Guarda tus canciones** favoritas en el navegador, con reproducción en bucle, renombrar y borrar.
@@ -24,6 +26,23 @@ Sintetizador gratuito que compone canciones con armonías, en el navegador. Sin 
 ## Carátula
 
 La portada es una ilustración de Buda Sakyamuni como asceta, con las palmas abiertas en gesto de bienvenida, acompañada de un mensaje de compasión del Dhammapada (versículo 5).
+
+## Modo clásico
+
+Además de componer, la app interpreta cuatro obras de dominio público en arreglos breves para el sintetizador: **Para Elisa** y **Oda a la alegría** de Beethoven, el **Minueto en Sol** de Bach y el **Canon en Re** de Pachelbel. Se eligen en el campo «Obra» al escoger el estilo Clásico.
+
+Cada obra viene partida en pistas separadas: melodía, armonía, bajo y, en el caso del canon, cuerdas sostenidas. El arreglo respeta la melodía y la armonía de cada pieza, pero la instrumentación y el tempo son adaptaciones pensadas para el sintetizador, no una transcripción de concierto.
+
+## Pistas, bucle y metrónomo
+
+El panel «Pistas» muestra las pistas de la pieza en curso, cada una con su instrumento y cuatro controles:
+
+- **M:** silencia esa pista.
+- **S:** la aísla, dejando sonar solo las pistas aisladas.
+- **↻:** repite el primer compás de esa pista, útil para quedarse con un ostinato.
+- **Volumen:** deslizador propio de cada pista, con su valor a la vista.
+
+En el transporte, **↻ Bucle** repite la pieza entera sin parar. El interruptor **Metrónomo** del panel de pistas agrega un clic por pulso, con acento en el primero de cada compás, para practicar o comprobar el tempo.
 
 ## Control de calidez
 

@@ -83,6 +83,32 @@
   button.heart{background:linear-gradient(120deg,#db2777,#f472b6);border-color:transparent}
   button:disabled{opacity:.45;cursor:not-allowed}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+  /* ---------- pistas ---------- */
+  .hint{color:var(--dim);font-size:13px;margin:-4px 0 12px;line-height:1.5}
+  .tracks{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .trk{
+    display:grid;grid-template-columns:minmax(110px,1.1fr) auto minmax(90px,.8fr);
+    align-items:center;gap:10px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);
+    border-radius:12px;padding:9px 12px;
+  }
+  .trk.off{opacity:.45}
+  .trk-name{font-size:13.5px;font-weight:600;line-height:1.25}
+  .trk-inst{display:block;font-size:11.5px;color:var(--dim);font-weight:500;margin-top:2px}
+  .trk-btns{display:flex;gap:6px}
+  .trk-btns button{
+    font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;min-width:34px;justify-content:center;
+  }
+  .trk-btns button.on{background:linear-gradient(120deg,#7c3aed,#0ea5e9);border-color:transparent;color:#fff}
+  .trk-btns button.solo.on{background:linear-gradient(120deg,#0891b2,#22d3ee);border-color:transparent;color:#04212b}
+  .trk-btns button.loop.on{background:linear-gradient(120deg,#059669,#34d399);border-color:transparent;color:#04241a}
+  button.loopbtn.on{background:linear-gradient(120deg,#059669,#34d399);border-color:transparent;color:#04241a}
+  .trk-vol{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim)}
+  .trk-vol input[type=range]{margin:0}
+  @media(max-width:520px){
+    .trk{grid-template-columns:1fr auto;grid-auto-rows:auto}
+    .trk-vol{grid-column:1 / -1;padding-top:2px}
+  }
   /* ---------- pantalla ---------- */
   .stage{
     display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:center;
@@ -237,6 +263,7 @@
       <button id="btnRec" class="rec">● Grabar</button>
       <button id="btnExport" title="WAV sin pérdida, más pesado">⬇ WAV</button>
       <button id="btnExportMp3" title="MP3 a 192 kbps, más ligero">⬇ MP3</button>
+      <button id="btnLoop" class="loopbtn" title="Repetir la pieza sin parar">↻ Bucle</button>
       <button id="btnSave" class="heart">♥ Guardar</button>
     </div>
     <div id="recBox" class="hidden">
@@ -256,6 +283,15 @@
         </div>
       </div>
       <canvas id="viz" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <section class="card" id="tracksCard">
+    <h2>Pistas</h2>
+    <p class="hint" id="tracksHint">Las pistas de la obra en curso. Silencia, aísla o repite cada una.</p>
+    <div id="tracks" class="tracks"></div>
+    <div class="switches">
+      <label class="switch"><input type="checkbox" id="swClick"> Metrónomo</label>
     </div>
   </section>
 
@@ -304,6 +340,7 @@
         <select id="style">
           <option value="occidental" selected>Occidental (acordes y melodía)</option>
           <option value="budista">Budista / meditativo (ragas)</option>
+          <option value="clasico">Clásico (obras de concierto)</option>
         </select>
       </label>
       <label class="field" id="scaleField">Escala al componer
@@ -313,6 +350,14 @@
           <option value="menor">Menor (triste)</option>
           <option value="dórica">Dórica (misteriosa)</option>
           <option value="lidia">Lidia (soñadora)</option>
+        </select>
+      </label>
+      <label class="field hidden" id="pieceField">Obra
+        <select id="piece">
+          <option value="elise" selected>Para Elisa — Beethoven</option>
+          <option value="minueto">Minueto en Sol — Bach</option>
+          <option value="oda">Oda a la alegría — Beethoven</option>
+          <option value="canon">Canon en Re — Pachelbel</option>
         </select>
       </label>
       <label class="field hidden" id="ragaField">Raga
@@ -1058,9 +1103,262 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     };
   }
 
+  /* ============================================================
+     Repertorio clásico
+  ============================================================ */
+  const CHORD_QUALITY = {
+    "": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10],
+    "maj7": [0, 4, 7, 11], "dim": [0, 3, 6], "aug": [0, 4, 8], "sus4": [0, 5, 7]
+  };
+  const NOTE_PC = {
+    C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6,
+    Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11
+  };
+
+  // Devuelve las clases de altura de un acorde escrito, por ejemplo "Am" o "D7"
+  function chordPcs(sym){
+    const m = /^([A-G][#b]?)(.*)$/.exec(sym || "");
+    if (!m) return [0, 4, 7];
+    const root = NOTE_PC[m[1]];
+    if (root == null) return [0, 4, 7];
+    const q = CHORD_QUALITY[m[2]] || CHORD_QUALITY[""];
+    return q.map(i => (root + i) % 12);
+  }
+
+  // Obras de dominio público en arreglos breves para el sintetizador
+  const PIEZAS = {
+    elise: {
+      title: "Para Elisa", composer: "Beethoven", tempo: 76, beats: 4,
+      chords: ["Am", "Am", "E", "Am", "Am", "E", "Am", "Am"],
+      melody: [
+        [0,76,2],[2,75,2],[4,76,2],[6,75,2],[8,76,2],[10,71,2],[12,74,2],[14,72,2],
+        [16,69,6],[24,60,2],[26,64,2],[28,69,2],[30,71,2],
+        [32,64,2],[34,68,2],[36,71,2],[38,72,2],
+        [48,76,2],[50,75,2],[52,76,2],[54,75,2],[56,76,2],[58,71,2],[60,74,2],[62,72,2],
+        [64,69,6],[72,60,2],[74,64,2],[76,69,2],[78,71,2],
+        [80,64,2],[82,68,2],[84,71,2],[86,72,2],
+        [96,76,4],[100,72,4],[104,71,4],[108,69,4],
+        [112,69,10]
+      ],
+      tracks: [
+        { id: "mel", name: "Melodía", kind: "melody", inst: "piano", vel: 0.15 },
+        { id: "arm", name: "Armonía", kind: "harmony", inst: "piano", vel: 0.075 },
+        { id: "baj", name: "Bajo", kind: "bass", inst: "piano", vel: 0.15 }
+      ]
+    },
+    minueto: {
+      title: "Minueto en Sol", composer: "Bach", tempo: 124, beats: 3,
+      chords: ["G", "G", "C", "G", "C", "G", "D7", "G"],
+      melody: [
+        [0,74,4],[4,67,2],[6,69,2],[8,71,2],[10,72,2],
+        [12,74,4],[16,67,2],[18,67,2],[20,67,4],
+        [24,76,4],[28,72,2],[30,74,2],[32,76,2],[34,78,2],
+        [36,79,4],[40,67,2],[42,67,2],[44,67,4],
+        [48,72,4],[52,74,2],[54,72,2],[56,71,2],[58,69,2],
+        [60,71,4],[64,72,2],[66,71,2],[68,69,2],[70,67,2],
+        [72,66,4],[76,67,2],[78,69,2],[80,71,2],[82,67,2],
+        [84,69,8],[92,67,4]
+      ],
+      tracks: [
+        { id: "mel", name: "Melodía", kind: "melody", inst: "pluck", vel: 0.16 },
+        { id: "arm", name: "Armonía", kind: "harmony", inst: "pluck", vel: 0.07 },
+        { id: "baj", name: "Bajo", kind: "bass", inst: "pluck", vel: 0.14 }
+      ]
+    },
+    oda: {
+      title: "Oda a la alegría", composer: "Beethoven", tempo: 104, beats: 4,
+      chords: ["D", "A", "D", "A", "D", "A", "D", "D"],
+      melody: [
+        [0,66,4],[4,66,4],[8,67,4],[12,69,4],
+        [16,69,4],[20,67,4],[24,66,4],[28,64,4],
+        [32,62,4],[36,62,4],[40,64,4],[44,66,4],
+        [48,66,6],[56,64,8],
+        [64,66,4],[68,66,4],[72,67,4],[76,69,4],
+        [80,69,4],[84,67,4],[88,66,4],[92,64,4],
+        [96,62,4],[100,62,4],[104,64,4],[108,66,4],
+        [112,64,6],[120,62,8]
+      ],
+      tracks: [
+        { id: "mel", name: "Melodía", kind: "melody", inst: "strings", vel: 0.14 },
+        { id: "arm", name: "Armonía", kind: "harmony", inst: "strings", vel: 0.07 },
+        { id: "baj", name: "Bajo", kind: "bass", inst: "bass", vel: 0.16 }
+      ]
+    },
+    canon: {
+      title: "Canon en Re", composer: "Pachelbel", tempo: 66, beats: 4,
+      chords: ["D", "A", "Bm", "F#m", "G", "D", "G", "A",
+               "D", "A", "Bm", "F#m", "G", "D", "G", "A"],
+      melody: [],
+      tracks: [
+        { id: "arm", name: "Armonía", kind: "harmony", inst: "strings", vel: 0.09 },
+        { id: "pad", name: "Cuerdas", kind: "pad", inst: "strings", vel: 0.08 },
+        { id: "baj", name: "Bajo", kind: "bass", inst: "strings", vel: 0.2 }
+      ]
+    }
+  };
+
+  // Estado del mezclador de pistas
+  const TRK = { mute: {}, solo: {}, loop: {}, vol: {} };
+
+  function makeClassicSong(id){
+    const p = PIEZAS[id] || PIEZAS.elise;
+    const beats = p.beats || 4;
+    const steps = beats * 4;
+    const bars = p.chords.map((ch, i) => ({
+      chordName: ch, section: p.title, idx: i, energy: 1
+    }));
+    return {
+      style: "clasico",
+      pieceId: PIEZAS[id] ? id : "elise",
+      keyLabel: p.title + " · " + p.composer,
+      title: p.title,
+      composer: p.composer,
+      tempo: p.tempo,
+      beats: beats,
+      steps: steps,
+      bars: bars,
+      piece: p,
+      tracks: p.tracks.map(t => ({ id: t.id, name: t.name, inst: t.inst, kind: t.kind, vel: t.vel }))
+    };
+  }
+
+  function trackActive(id){
+    const anySolo = Object.keys(TRK.solo).some(k => TRK.solo[k]);
+    if (TRK.mute[id]) return false;
+    if (anySolo && !TRK.solo[id]) return false;
+    return true;
+  }
+
+  function trackVol(id){
+    const v = TRK.vol[id];
+    return (v == null ? 100 : v) / 100;
+  }
+
+  function scheduleClassicBar(bar, t, barDur, idx, song){
+    const p = song.piece;
+    const steps = song.steps;
+    const stepDur = barDur / steps;
+    const s = getSettings();
+
+    song.tracks.forEach(tr => {
+      if (!trackActive(tr.id)) return;
+      const lead = INSTRUMENTS[tr.inst] || INSTRUMENTS.piano;
+      const g = tr.vel * trackVol(tr.id) * 2.0;
+      const li = TRK.loop[tr.id] ? 0 : idx;
+      const sym = p.chords[li % p.chords.length];
+      const pcs = chordPcs(sym);
+
+      const play = (step, midi, dur, gain) => voice({
+        t: t + step * stepDur,
+        midi: midi,
+        dur: Math.max(0.05, dur * stepDur),
+        stack: lead.stack,
+        attack: lead.attack,
+        release: lead.release,
+        sustain: !!lead.sustain,
+        cutoff: lead.cutoff,
+        gain: gain * (lead.gain || 1),
+        rev: s.reverb * 0.45,
+        dly: s.echo * 0.18
+      });
+
+      if (tr.kind === "melody"){
+        const desde = li * steps;
+        p.melody.forEach(n => {
+          if (n[0] < desde || n[0] >= desde + steps) return;
+          play(n[0] - desde, n[1], n[2] * 0.92, g);
+        });
+      } else if (tr.kind === "harmony"){
+        const cada = 2;
+        const total = Math.floor(steps / cada);
+        for (let i = 0; i < total; i++){
+          const pc = pcs[[0, 1, 2, 1][i % 4] % pcs.length];
+          const midi = 12 * 4 + pc;        // alrededor de Do4
+          play(i * cada, midi, cada * 0.9, g);
+        }
+      } else if (tr.kind === "bass"){
+        const root = 12 * 2 + pcs[0];
+        const fifth = 12 * 2 + ((pcs[0] + 7) % 12);
+        play(0, root, steps / 2 - 0.5, g);
+        play(steps / 2, fifth, steps / 2 - 0.5, g * 0.85);
+      } else if (tr.kind === "pad"){
+        const base = 12 * 4;
+        pcs.forEach((pc, i) => {
+          play(0, base + pc, steps * 0.95, g * (i === 0 ? 1 : 0.8));
+        });
+      }
+    });
+  }
+
+  // Pinta el mezclador de pistas de la canción en curso
+  function renderTracks(song){
+    const box = document.getElementById("tracks");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!song || !song.tracks || !song.tracks.length){
+      document.getElementById("tracksHint").textContent =
+        "Las pistas aparecen cuando hay una canción cargada.";
+      return;
+    }
+    document.getElementById("tracksHint").textContent = song.style === "clasico"
+      ? "Pistas del arreglo. Silencia, aísla o repite cada una."
+      : "Pistas de la canción. Silencia, aísla o repite cada una.";
+
+    song.tracks.forEach(tr => {
+      const row = document.createElement("div");
+      row.className = "trk";
+      row.dataset.id = tr.id;
+      const instName = ({ piano:"Piano", pluck:"Guitarra", strings:"Cuerdas", bass:"Bajo sintético",
+        organ:"Órgano", bells:"Campanas", marimba:"Marimba", pad:"Coros", sine:"Seno",
+        triangle:"Triángulo", square:"Cuadrada", sawtooth:"Sierra" })[tr.inst] || tr.inst;
+      row.innerHTML =
+        '<div class="trk-name">' + tr.name + '<span class="trk-inst">' + instName + '</span></div>' +
+        '<div class="trk-btns">' +
+          '<button class="mute" title="Silenciar">M</button>' +
+          '<button class="solo" title="Aislar">S</button>' +
+          '<button class="loop" title="Repetir el primer compás">↻</button>' +
+        '</div>' +
+        '<div class="trk-vol"><span class="val">' + (TRK.vol[tr.id] == null ? 100 : TRK.vol[tr.id]) + '</span>' +
+          '<input type="range" min="0" max="100" value="' + (TRK.vol[tr.id] == null ? 100 : TRK.vol[tr.id]) + '"></div>';
+
+      const btnM = row.querySelector(".mute");
+      const btnS = row.querySelector(".solo");
+      const btnL = row.querySelector(".loop");
+      const vol = row.querySelector("input[type=range]");
+      const val = row.querySelector(".val");
+
+      const paint = () => {
+        btnM.classList.toggle("on", !!TRK.mute[tr.id]);
+        btnS.classList.toggle("on", !!TRK.solo[tr.id]);
+        btnL.classList.toggle("on", !!TRK.loop[tr.id]);
+        row.classList.toggle("off", !trackActive(tr.id));
+        val.textContent = vol.value;
+      };
+
+      btnM.addEventListener("click", () => { TRK.mute[tr.id] = !TRK.mute[tr.id]; paint(); });
+      btnS.addEventListener("click", () => {
+        TRK.solo[tr.id] = !TRK.solo[tr.id];
+        box.querySelectorAll(".trk").forEach(r => {
+          const id = r.dataset.id;
+          r.classList.toggle("off", !trackActive(id));
+        });
+        paint();
+      });
+      btnL.addEventListener("click", () => { TRK.loop[tr.id] = !TRK.loop[tr.id]; paint(); });
+      vol.addEventListener("input", () => {
+        TRK.vol[tr.id] = +vol.value;
+        val.textContent = vol.value;
+      });
+
+      paint();
+      box.appendChild(row);
+    });
+  }
+
   function composeSong(){
     const s = getSettings();
     if (s.style === "budista") return generateRagaSong(s.creativity, s.raga);
+    if (s.style === "clasico") return makeClassicSong(s.piece);
     return generateSong(s.creativity, s.scale);
   }
 
@@ -1348,6 +1646,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       scale: document.getElementById("scale").value,
       style: document.getElementById("style").value,
       raga: document.getElementById("raga").value,
+      piece: document.getElementById("piece").value,
       harmony: document.getElementById("swHarm").checked,
       drums: document.getElementById("swDrums").checked
     };
@@ -1533,9 +1832,33 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     }
   }
 
+  // Clic del metrónomo, con acento en el primer pulso del compás
+  function clickMetro(t, strong){
+    if (!A.ctx) return;
+    const t0 = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(strong ? 1900 : 1250, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(strong ? 0.085 : 0.045, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+    o.connect(g);
+    g.connect(A.master);
+    o.start(t0);
+    o.stop(t0 + 0.08);
+  }
+
   function scheduleBar(bar, t, barDur, idx, song){
-    if (song && song.style === "budista") scheduleRagaBar(bar, t, barDur, idx, song);
+    if (song && song.style === "clasico") scheduleClassicBar(bar, t, barDur, idx, song);
+    else if (song && song.style === "budista") scheduleRagaBar(bar, t, barDur, idx, song);
     else scheduleWesternBar(bar, t, barDur, idx, song);
+
+    if (document.getElementById("swClick").checked){
+      const beats = (song && song.beats) || 4;
+      const beatDur = barDur / beats;
+      for (let b = 0; b < beats; b++) clickMetro(t + b * beatDur, b === 0);
+    }
 
     // actualizar pantalla justo cuando empieza el compás
     const delayMs = Math.max(0, (t - A.ctx.currentTime) * 1000);
@@ -1575,7 +1898,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       }
 
       const bar = P.song.bars[P.barIdx];
-      const barDur = 4 * 60 / (P.song.tempo || 100);
+      const barDur = (P.song.beats || 4) * 60 / (P.song.tempo || 100);
       scheduleBar(bar, P.nextBarTime, barDur, P.barIdx, P.song);
       P.nextBarTime += barDur;
       P.barIdx++;
@@ -1587,7 +1910,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (A.ctx.state === "suspended") A.ctx.resume();
     stopPlayback(true);
     P.song = song;
-    P.loop = !!(opts && opts.loop);
+    P.loop = (opts && opts.loop != null) ? !!opts.loop : P.loop;
     P.autoNext = !!(opts && opts.autoNext);
     P.barIdx = 0;
     P.nextBarTime = A.ctx.currentTime + 0.14;
@@ -1596,6 +1919,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     tick();
     updateTransport();
     setSongUI(song);
+    renderTracks(song);
     if (song.tempo){
       const tEl = document.getElementById("tempo");
       tEl.value = song.tempo;
@@ -1954,7 +2278,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       if (!Offline){ reject(new Error("sin offline")); return; }
 
       const rate = 44100;
-      const barDur = 4 * 60 / (song.tempo || 100);
+      const barDur = (song.beats || 4) * 60 / (song.tempo || 100);
       const seconds = song.bars.length * barDur + 3.4;
       const offline = new Offline(2, Math.ceil(seconds * rate), rate);
 
@@ -1980,7 +2304,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 
         let t = 0.06;
         for (let i = 0; i < song.bars.length; i++){
-          if (song.style === "budista") scheduleRagaBar(song.bars[i], t, barDur, i, song);
+          if (song.style === "clasico") scheduleClassicBar(song.bars[i], t, barDur, i, song);
+          else if (song.style === "budista") scheduleRagaBar(song.bars[i], t, barDur, i, song);
           else scheduleWesternBar(song.bars[i], t, barDur, i, song);
           t += barDur;
         }
@@ -2129,12 +2454,17 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   });
 
   document.getElementById("style").addEventListener("change", () => {
-    const budista = document.getElementById("style").value === "budista";
+    const modo = document.getElementById("style").value;
+    const budista = modo === "budista";
+    const clasico = modo === "clasico";
     document.getElementById("ragaField").classList.toggle("hidden", !budista);
-    document.getElementById("scaleField").classList.toggle("hidden", budista);
+    document.getElementById("pieceField").classList.toggle("hidden", !clasico);
+    document.getElementById("scaleField").classList.toggle("hidden", budista || clasico);
     toast(budista
       ? "Modo budista: ragas con sitar, bansuri, tabla y cuenco"
-      : "Modo occidental: acordes y melodía");
+      : clasico
+        ? "Modo clásico: obras de concierto con pistas separadas"
+        : "Modo occidental: acordes y melodía");
   });
 
   document.getElementById("btnCompose").addEventListener("click", () => {
@@ -2155,6 +2485,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     }
     if (A.ctx && P.song.tempo) P.song.tempo = +document.getElementById("tempo").value;
     playSong(P.song, { autoNext: true });
+  });
+
+  document.getElementById("btnLoop").addEventListener("click", () => {
+    P.loop = !P.loop;
+    document.getElementById("btnLoop").classList.toggle("on", P.loop);
+    toast(P.loop ? "Bucle activado: la pieza se repite" : "Bucle desactivado");
   });
 
   document.getElementById("btnRec").addEventListener("click", toggleRecording);
