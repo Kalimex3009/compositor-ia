@@ -18,7 +18,7 @@ Sintetizador gratuito que compone canciones con armonías, en el navegador. Sin 
 - **Tabla al frente:** en el modo raga la percusión lleva el pulso con presencia clara sobre el bordón y la melodía.
 - **Guarda tus canciones** favoritas en el navegador, con reproducción en bucle, renombrar y borrar.
 - **Exporta e importa** tu lista como archivo JSON.
-- **Guarda la canción como archivo de audio** en `.wav`, sin esperar a que suene: se renderiza completa en unos segundos, con la mezcla y la calidez que tengas puestas.
+- **Guarda la canción como archivo de audio** en `.wav` o `.mp3`, sin esperar a que suene: se renderiza completa, con la mezcla y la calidez que tengas puestas.
 - **Graba** la reproducción en vivo y descárgala en `.webm`, útil si quieres capturar lo que suena en ese momento.
 
 ## Carátula
@@ -36,9 +36,14 @@ El cambio se aplica en tiempo real sobre el master, sin cortar la reproducción,
 
 ## Descargar la canción como audio
 
-El botón **⬇ Descargar audio** guarda la canción que está cargada como un archivo `.wav` de 16 bits a 44.1 kHz, en estéreo, con una duración igual a la pieza más la cola de la reverb. No hace falta escucharla ni grabar en tiempo real: el navegador renderiza la mezcla completa en un contexto de audio fuera de línea y la descarga al terminar, en unos segundos.
+Hay dos botones de descarga, y los dos renderizan la pieza completa en un contexto de audio fuera de línea: no hace falta escucharla ni grabar en tiempo real.
 
-El archivo respeta el volumen, la calidez y los efectos que tengas puestos en ese momento, y el nombre incluye la marca de tiempo para que no se repita. Según el largo de la pieza ocupa entre 8 y 12 MB. El botón **● Grabar**, en cambio, captura la reproducción en vivo y entrega un `.webm` más ligero, útil para compartir rápido.
+- **⬇ WAV:** guarda un archivo `.wav` de 16 bits a 44.1 kHz en estéreo, sin pérdida. Sale en unos segundos y pesa entre 8 y 12 MB según el largo de la pieza.
+- **⬇ MP3:** guarda un `.mp3` de 192 kbps en estéreo, mucho más ligero (alrededor de 1.5 MB por minuto). La codificación tarda unos veinte segundos, y el botón va mostrando el avance para que sepas que sigue trabajando.
+
+Ambos respetan el volumen, la calidez y los efectos que tengas puestos en ese momento, y el nombre incluye la marca de tiempo para que no se repita. El botón **● Grabar**, en cambio, captura la reproducción en vivo y entrega un `.webm` más ligero, útil para compartir rápido.
+
+La codificación MP3 usa lamejs 1.2.1 ([github.com/zhuker/lamejs](https://github.com/zhuker/lamejs)), incluido dentro del propio archivo HTML con licencia LGPL-3.0, para que la app siga funcionando sin conexión y sin dependencias externas.
 
 ## Cómo funciona la composición
 
@@ -50,4 +55,4 @@ Abre `index.html` con doble clic en Chrome, Edge o Firefox. También funciona de
 
 ## Tecnología
 
-Web Audio API pura, sin dependencias ni paso de compilación. Un solo archivo HTML con CSS y JavaScript.
+Web Audio API pura, sin dependencias externas ni paso de compilación. Un solo archivo HTML con CSS y JavaScript; el codificador MP3 va incluido dentro del mismo archivo.
