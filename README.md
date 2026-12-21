@@ -9,8 +9,9 @@ Sintetizador gratuito que compone canciones con armonías, en el navegador. Sin 
 - **Compone** canciones de 20 compases con estructura de Estrofa, Coro, Estrofa, Coro y Final.
 - **Armonías:** segunda voz una tercera diatónica por debajo, más una tercera por encima en los coros.
 - **Capas:** pad de acordes, bajo, melodía y batería sintetizada.
-- **Escalas:** mayor, menor, dórica y lidia, en tonalidades aleatorias.
-- **Controles:** tempo, creatividad de la melodía, volumen, reverb, eco, instrumento y encendido de armonías y batería.
+- **Escalas:** elige mayor, menor, dórica o lidia, o deja que la app escoja al azar. La tonalidad también es aleatoria.
+- **Instrumentos:** doce timbres para la melodía (suave, flauta, retro, brillante, piano, campanas, cuerdas, órgano, guitarra, marimba, bajo sintético y coros).
+- **Controles:** tempo, creatividad de la melodía, volumen, reverb, eco, escala al componer y encendido de armonías y batería.
 - **Guarda tus canciones** favoritas en el navegador, con reproducción en bucle, renombrar y borrar.
 - **Exporta e importa** tu lista como archivo JSON.
 - **Graba** el audio y descárgalo en `.webm`.

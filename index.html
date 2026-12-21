@@ -221,10 +221,27 @@
       </label>
       <label class="field">Instrumento de la melodía
         <select id="inst">
-          <option value="sine">Suave (sine)</option>
-          <option value="triangle" selected>Flauta (triangle)</option>
-          <option value="square">Retro (square)</option>
-          <option value="sawtooth">Brillante (sawtooth)</option>
+          <option value="sine">Suave</option>
+          <option value="triangle" selected>Flauta</option>
+          <option value="square">Retro</option>
+          <option value="sawtooth">Brillante</option>
+          <option value="piano">Piano</option>
+          <option value="bells">Campanas</option>
+          <option value="strings">Cuerdas</option>
+          <option value="organ">Órgano</option>
+          <option value="pluck">Guitarra</option>
+          <option value="marimba">Marimba</option>
+          <option value="bass">Bajo sintético</option>
+          <option value="pad">Coros</option>
+        </select>
+      </label>
+      <label class="field">Escala al componer
+        <select id="scale">
+          <option value="random" selected>Automática (sorpréndeme)</option>
+          <option value="mayor">Mayor (alegre)</option>
+          <option value="menor">Menor (triste)</option>
+          <option value="dórica">Dórica (misteriosa)</option>
+          <option value="lidia">Lidia (soñadora)</option>
         </select>
       </label>
     </div>
@@ -372,8 +389,8 @@
   /* ============================================================
      Generar la canción completa (datos puros, guardables)
   ============================================================ */
-  function generateSong(creativity){
-    const scaleName = pick(Object.keys(SCALES));
+  function generateSong(creativity, scaleChoice){
+    const scaleName = (scaleChoice && SCALES[scaleChoice]) ? scaleChoice : pick(Object.keys(SCALES));
     const sc = SCALES[scaleName];
     const pc = pick([0,2,4,5,7,9,10,3,8]);
     const keyRoot = 36 + pc;                 // C2 como referencia del bajo
@@ -559,18 +576,50 @@
     if (o.rev){ const r = A.ctx.createGain(); r.gain.value = o.rev; tail.connect(r); r.connect(A.revIn); }
     if (o.dly){ const d = A.ctx.createGain(); d.gain.value = o.dly; tail.connect(d); d.connect(A.delayIn); }
 
-    const nOsc = o.oscs || 1;
-    const stopAt = t0 + dur + attack + rel + 0.1;
-    for (let i = 0; i < nOsc; i++){
-      const osc = A.ctx.createOscillator();
-      osc.type = o.type || "sine";
-      osc.frequency.value = freq;
-      if (i > 0) osc.detune.value = (o.detune || 7) * (i % 2 ? -1 : 1);
-      osc.connect(g);
-      osc.start(t0);
-      osc.stop(stopAt);
+    const stopAt = t0 + dur + attack + rel + 0.12;
+
+    if (o.stack && o.stack.length){
+      o.stack.forEach(spec => {
+        const og = A.ctx.createGain();
+        og.gain.value = spec.gain == null ? 1 : spec.gain;
+        og.connect(g);
+        const osc = A.ctx.createOscillator();
+        osc.type = spec.type || "sine";
+        osc.frequency.value = freq * (spec.ratio || 1);
+        if (spec.detune) osc.detune.value = spec.detune;
+        osc.connect(og);
+        osc.start(t0);
+        osc.stop(stopAt);
+      });
+    } else {
+      const nOsc = o.oscs || 1;
+      for (let i = 0; i < nOsc; i++){
+        const osc = A.ctx.createOscillator();
+        osc.type = o.type || "sine";
+        osc.frequency.value = freq;
+        if (i > 0) osc.detune.value = (o.detune || 7) * (i % 2 ? -1 : 1);
+        osc.connect(g);
+        osc.start(t0);
+        osc.stop(stopAt);
+      }
     }
   }
+
+  /* presets de instrumentos para la melodía */
+  const INSTRUMENTS = {
+    sine:     { stack: [{type:"sine", ratio:1, gain:1}], attack:0.01, release:0.16, cutoff:5000, gain:1 },
+    triangle: { stack: [{type:"triangle", ratio:1, gain:1}], attack:0.015, release:0.18, cutoff:4000, gain:1 },
+    square:   { stack: [{type:"square", ratio:1, gain:0.5}, {type:"triangle", ratio:1, gain:0.4, detune:5}], attack:0.008, release:0.14, cutoff:3000, gain:0.95 },
+    sawtooth: { stack: [{type:"sawtooth", ratio:1, gain:0.55}, {type:"sawtooth", ratio:1, gain:0.35, detune:-9}], attack:0.01, release:0.16, cutoff:2600, gain:0.95 },
+    piano:    { stack: [{type:"sine", ratio:1, gain:1}, {type:"sine", ratio:2.002, gain:0.34}, {type:"sine", ratio:3.01, gain:0.13}, {type:"triangle", ratio:1.001, gain:0.18}], attack:0.006, release:0.09, cutoff:5200, gain:1.05 },
+    bells:    { stack: [{type:"sine", ratio:1, gain:0.9}, {type:"sine", ratio:2.76, gain:0.4}, {type:"sine", ratio:5.4, gain:0.18}, {type:"sine", ratio:8.1, gain:0.08}], attack:0.004, release:0.55, cutoff:7000, gain:0.9 },
+    strings:  { stack: [{type:"sawtooth", ratio:1, gain:0.4, detune:-7}, {type:"sawtooth", ratio:1, gain:0.4, detune:6}, {type:"sawtooth", ratio:2, gain:0.1}], attack:0.16, release:0.35, sustain:true, cutoff:2400, gain:0.85 },
+    organ:    { stack: [{type:"sine", ratio:1, gain:0.7}, {type:"sine", ratio:2, gain:0.28}, {type:"sine", ratio:4, gain:0.1}, {type:"square", ratio:1, gain:0.1}], attack:0.02, release:0.1, sustain:true, cutoff:3800, gain:0.9 },
+    pluck:    { stack: [{type:"sawtooth", ratio:1, gain:0.5, detune:-4}, {type:"triangle", ratio:1, gain:0.45, detune:5}], attack:0.005, release:0.12, cutoff:1900, gain:1 },
+    marimba:  { stack: [{type:"sine", ratio:1, gain:1}, {type:"sine", ratio:3.93, gain:0.2}, {type:"sine", ratio:9.2, gain:0.05}], attack:0.004, release:0.15, cutoff:4200, gain:1 },
+    bass:     { stack: [{type:"square", ratio:1, gain:0.38}, {type:"sine", ratio:0.5, gain:0.6}], attack:0.008, release:0.1, cutoff:900, gain:1.05 },
+    pad:      { stack: [{type:"triangle", ratio:1, gain:0.4, detune:-8}, {type:"triangle", ratio:1, gain:0.4, detune:8}, {type:"sine", ratio:2, gain:0.1}], attack:0.3, release:0.6, sustain:true, cutoff:2600, gain:0.8 }
+  };
 
   function drumKick(t, gain){
     if (!A.ctx) return;
@@ -662,6 +711,7 @@
       reverb: +document.getElementById("rev").value / 100,
       echo: +document.getElementById("eco").value / 100,
       instrument: document.getElementById("inst").value,
+      scale: document.getElementById("scale").value,
       harmony: document.getElementById("swHarm").checked,
       drums: document.getElementById("swDrums").checked
     };
@@ -700,15 +750,19 @@
     });
 
     // melodía
+    const inst = INSTRUMENTS[s.instrument] || INSTRUMENTS.triangle;
     bar.melody.forEach(n => {
       voice({
         t: t + n.t * beat,
         midi: n.midi,
         dur: n.dur * beat,
-        type: s.instrument,
-        gain: 0.115 * (0.7 + n.vel * 0.4),
-        attack: 0.008, release: 0.16,
-        cutoff: 4200, rev: s.reverb * 0.45, dly: s.echo * 0.5
+        stack: inst.stack,
+        attack: inst.attack,
+        release: inst.release,
+        sustain: !!inst.sustain,
+        cutoff: inst.cutoff,
+        gain: 0.115 * (inst.gain || 1) * (0.7 + n.vel * 0.4),
+        rev: s.reverb * 0.45, dly: s.echo * 0.5
       });
     });
 
@@ -758,7 +812,7 @@
         if (P.loop){
           P.barIdx = 0;
         } else if (P.autoNext){
-          const ns = generateSong(getSettings().creativity);
+          const ns = generateSong(getSettings().creativity, getSettings().scale);
           P.song = ns;
           P.barIdx = 0;
           setSongUI(ns);
@@ -1136,7 +1190,7 @@
   });
 
   document.getElementById("btnCompose").addEventListener("click", () => {
-    const song = generateSong(getSettings().creativity);
+    const song = generateSong(getSettings().creativity, getSettings().scale);
     playSong(song, { autoNext: true });
     toast("Componiendo en " + song.keyLabel);
   });
@@ -1147,7 +1201,7 @@
       return;
     }
     if (!P.song){
-      const s = generateSong(getSettings().creativity);
+      const s = generateSong(getSettings().creativity, getSettings().scale);
       playSong(s, { autoNext: true });
       return;
     }
@@ -1172,7 +1226,7 @@
   ============================================================ */
   syncLabels();
   renderSongs();
-  P.song = generateSong(getSettings().creativity);
+  P.song = generateSong(getSettings().creativity, getSettings().scale);
   setSongUI(P.song);
   document.getElementById("chordName").style.opacity = "1";
   updateTransport();
