@@ -235,6 +235,7 @@
       <button id="btnCompose" class="primary">✦ Componer</button>
       <button id="btnPlay">▶ Reproducir</button>
       <button id="btnRec" class="rec">● Grabar</button>
+      <button id="btnExport">⬇ Descargar audio</button>
       <button id="btnSave" class="heart">♥ Guardar</button>
     </div>
     <div id="recBox" class="hidden">
@@ -338,7 +339,7 @@
     <ul id="songsList" class="songs"></ul>
     <p id="songsEmpty" class="empty">Todavía no guardaste ninguna canción. Presiona «Componer», y cuando algo te guste, toca «♥ Guardar».</p>
     <div class="rowbtns">
-      <button id="btnExport">⬇ Exportar copia</button>
+      <button id="btnExportJson">⬇ Exportar copia</button>
       <button id="btnImport">⬆ Importar</button>
       <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
     </div>
@@ -771,53 +772,61 @@
     return buf;
   }
 
-  function initAudio(){
-    if (A.ctx) return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    A.ctx = new Ctx();
+  // Arma la cadena de audio completa dentro de un contexto dado.
+  // Sirve igual para el audio en vivo y para exportar a archivo.
+  function buildChain(ctx, opts){
+    opts = opts || {};
+    A.ctx = ctx;
 
-    A.master = A.ctx.createGain();
+    A.master = ctx.createGain();
     A.master.gain.value = 0.72;
 
-    A.analyser = A.ctx.createAnalyser();
-    A.analyser.fftSize = 1024;
-    A.analyser.smoothingTimeConstant = 0.78;
+    A.analyser = null;
+    if (opts.analyser !== false){
+      A.analyser = ctx.createAnalyser();
+      A.analyser.fftSize = 1024;
+      A.analyser.smoothingTimeConstant = 0.78;
+    }
 
     // cadena de calidez: redondea los agudos y mateiza el conjunto
-    A.warmLP = A.ctx.createBiquadFilter();
+    A.warmLP = ctx.createBiquadFilter();
     A.warmLP.type = "lowpass";
     A.warmLP.frequency.value = 5600;
     A.warmLP.Q.value = 0.22;
 
-    A.shelf = A.ctx.createBiquadFilter();
+    A.shelf = ctx.createBiquadFilter();
     A.shelf.type = "highshelf";
     A.shelf.frequency.value = 1800;
     A.shelf.gain.value = -4;
 
     A.master.connect(A.warmLP);
     A.warmLP.connect(A.shelf);
-    A.shelf.connect(A.analyser);
-    A.analyser.connect(A.ctx.destination);
+    if (A.analyser){
+      A.shelf.connect(A.analyser);
+      A.analyser.connect(ctx.destination);
+    } else {
+      A.shelf.connect(ctx.destination);
+    }
 
     // reverb
-    const conv = A.ctx.createConvolver();
+    const conv = ctx.createConvolver();
     conv.buffer = makeImpulse(2.6, 2.4);
-    A.revIn = A.ctx.createGain();
+    A.revIn = ctx.createGain();
     A.revIn.gain.value = 1;
-    const revOut = A.ctx.createGain();
+    const revOut = ctx.createGain();
     revOut.gain.value = 0.85;
     A.revIn.connect(conv);
     conv.connect(revOut);
     revOut.connect(A.master);
 
     // eco
-    A.delayIn = A.ctx.createGain();
+    A.delayIn = ctx.createGain();
     A.delayIn.gain.value = 1;
-    const del = A.ctx.createDelay(1.0);
+    const del = ctx.createDelay(1.0);
     del.delayTime.value = 0.34;
-    const fb = A.ctx.createGain();
+    const fb = ctx.createGain();
     fb.gain.value = 0.32;
-    const dOut = A.ctx.createGain();
+    const dOut = ctx.createGain();
     dOut.gain.value = 0.7;
     A.delayIn.connect(del);
     del.connect(fb);
@@ -826,17 +835,25 @@
     dOut.connect(A.master);
 
     // ruido blanco para batería
-    const nlen = Math.floor(A.ctx.sampleRate * 1.0);
-    A.noiseBuf = A.ctx.createBuffer(1, nlen, A.ctx.sampleRate);
+    const nlen = Math.floor(ctx.sampleRate * 1.0);
+    A.noiseBuf = ctx.createBuffer(1, nlen, ctx.sampleRate);
     const nd = A.noiseBuf.getChannelData(0);
     for (let i = 0; i < nlen; i++) nd[i] = Math.random() * 2 - 1;
 
-    // salida para grabar
-    try {
-      A.streamDest = A.ctx.createMediaStreamDestination();
-      A.shelf.connect(A.streamDest);
-    } catch (e){ A.streamDest = null; }
+    // salida para grabar en vivo
+    A.streamDest = null;
+    if (opts.stream !== false){
+      try {
+        A.streamDest = ctx.createMediaStreamDestination();
+        A.shelf.connect(A.streamDest);
+      } catch (e){ A.streamDest = null; }
+    }
+  }
 
+  function initAudio(){
+    if (A.ctx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    buildChain(new Ctx(), {});
     applyVolume();
     applyTone();
   }
@@ -1002,7 +1019,8 @@
     uiToken: 0,
     recorder: null,
     chunks: [],
-    recUrl: null
+    recUrl: null,
+    exporting: false
   };
 
   function getSettings(){
@@ -1575,6 +1593,123 @@
   }
 
   /* ============================================================
+     Exportar la canción a archivo de audio
+  ============================================================ */
+
+  // Convierte un AudioBuffer a WAV PCM de 16 bits
+  function bufferToWav(buffer){
+    const numCh = buffer.numberOfChannels;
+    const len = buffer.length;
+    const chans = [];
+    for (let c = 0; c < numCh; c++) chans.push(buffer.getChannelData(c));
+
+    const bytes = 44 + len * numCh * 2;
+    const ab = new ArrayBuffer(bytes);
+    const view = new DataView(ab);
+    const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+    str(0, "RIFF");
+    view.setUint32(4, bytes - 8, true);
+    str(8, "WAVE");
+    str(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * numCh * 2, true);
+    view.setUint16(32, numCh * 2, true);
+    view.setUint16(34, 16, true);
+    str(36, "data");
+    view.setUint32(40, len * numCh * 2, true);
+
+    let off = 44;
+    for (let i = 0; i < len; i++){
+      for (let c = 0; c < numCh; c++){
+        let v = chans[c][i];
+        v = v < -1 ? -1 : (v > 1 ? 1 : v);
+        view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+        off += 2;
+      }
+    }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+
+  // Renderiza la canción entera en un contexto offline y la descarga
+  function exportSongAudio(){
+    if (!P.song){
+      toast("Primero compón una canción");
+      return;
+    }
+    if (P.exporting) return;
+
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Offline){
+      toast("Tu navegador no permite exportar el audio");
+      return;
+    }
+
+    const btn = document.getElementById("btnExport");
+    const prevLabel = btn.textContent;
+    P.exporting = true;
+    btn.disabled = true;
+    btn.textContent = "Generando audio…";
+
+    const song = P.song;
+    const rate = 44100;
+    const barDur = 4 * 60 / (song.tempo || 100);
+    const seconds = song.bars.length * barDur + 3.4;
+    const offline = new Offline(2, Math.ceil(seconds * rate), rate);
+
+    // Se guarda la cadena en vivo y se trabaja con la del contexto offline
+    const saved = {
+      ctx: A.ctx, master: A.master, warmLP: A.warmLP, shelf: A.shelf,
+      analyser: A.analyser, revIn: A.revIn, delayIn: A.delayIn,
+      noiseBuf: A.noiseBuf, streamDest: A.streamDest
+    };
+
+    try {
+      buildChain(offline, { analyser: false, stream: false });
+      const s = getSettings();
+      A.master.gain.value = s.volume * 0.9;
+      A.warmLP.frequency.value = 9000 - s.warmth * 5600;
+      A.shelf.gain.value = -6 * s.warmth;
+
+      let t = 0.06;
+      for (let i = 0; i < song.bars.length; i++){
+        if (song.style === "budista") scheduleRagaBar(song.bars[i], t, barDur, i, song);
+        else scheduleWesternBar(song.bars[i], t, barDur, i, song);
+        t += barDur;
+      }
+    } catch (e){
+      toast("No se pudo preparar el audio");
+    } finally {
+      A.ctx = saved.ctx; A.master = saved.master; A.warmLP = saved.warmLP;
+      A.shelf = saved.shelf; A.analyser = saved.analyser; A.revIn = saved.revIn;
+      A.delayIn = saved.delayIn; A.noiseBuf = saved.noiseBuf;
+      A.streamDest = saved.streamDest;
+    }
+
+    offline.startRendering().then(buf => {
+      const blob = bufferToWav(buf);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "composicion-" + Date.now() + ".wav";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast("Audio guardado en formato WAV");
+    }).catch(() => {
+      toast("No se pudo generar el archivo de audio");
+    }).then(() => {
+      P.exporting = false;
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    });
+  }
+
+  /* ============================================================
      Conexión de la interfaz
   ============================================================ */
   const tempoEl = document.getElementById("tempo");
@@ -1640,8 +1775,9 @@
   });
 
   document.getElementById("btnRec").addEventListener("click", toggleRecording);
+  document.getElementById("btnExport").addEventListener("click", exportSongAudio);
   document.getElementById("btnSave").addEventListener("click", doSave);
-  document.getElementById("btnExport").addEventListener("click", doExport);
+  document.getElementById("btnExportJson").addEventListener("click", doExport);
 
   const fileInput = document.getElementById("fileImport");
   document.getElementById("btnImport").addEventListener("click", () => fileInput.click());

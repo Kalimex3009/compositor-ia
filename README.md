@@ -18,7 +18,8 @@ Sintetizador gratuito que compone canciones con armonías, en el navegador. Sin 
 - **Tabla al frente:** en el modo raga la percusión lleva el pulso con presencia clara sobre el bordón y la melodía.
 - **Guarda tus canciones** favoritas en el navegador, con reproducción en bucle, renombrar y borrar.
 - **Exporta e importa** tu lista como archivo JSON.
-- **Graba** el audio y descárgalo en `.webm`.
+- **Guarda la canción como archivo de audio** en `.wav`, sin esperar a que suene: se renderiza completa en unos segundos, con la mezcla y la calidez que tengas puestas.
+- **Graba** la reproducción en vivo y descárgala en `.webm`, útil si quieres capturar lo que suena en ese momento.
 
 ## Carátula
 
@@ -32,6 +33,12 @@ El deslizador **Calidez**, en el panel "Sonido y armonía", ajusta qué tan mate
 - **Abajo (hacia 0):** el paso bajo sube a 9 000 Hz y el estante queda plano, devolviendo aire, detalle y presencia a los platillos y a las cuerdas.
 
 El cambio se aplica en tiempo real sobre el master, sin cortar la reproducción, con una transición suave de 60 milisegundos para que no se escuchen saltos.
+
+## Descargar la canción como audio
+
+El botón **⬇ Descargar audio** guarda la canción que está cargada como un archivo `.wav` de 16 bits a 44.1 kHz, en estéreo, con una duración igual a la pieza más la cola de la reverb. No hace falta escucharla ni grabar en tiempo real: el navegador renderiza la mezcla completa en un contexto de audio fuera de línea y la descarga al terminar, en unos segundos.
+
+El archivo respeta el volumen, la calidez y los efectos que tengas puestos en ese momento, y el nombre incluye la marca de tiempo para que no se repita. Según el largo de la pieza ocupa entre 8 y 12 MB. El botón **● Grabar**, en cambio, captura la reproducción en vivo y entrega un `.webm` más ligero, útil para compartir rápido.
 
 ## Cómo funciona la composición
 
