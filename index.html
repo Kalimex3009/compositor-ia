@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compositor IA — sintetizador que crea canciones</title>
+<meta name="description" content="Sintetizador gratuito que compone canciones con armonías, en tu navegador. Sin instalar nada.">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#08050f;
+    --panel:rgba(255,255,255,.055);
+    --panel2:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.11);
+    --txt:#eef0ff;
+    --dim:#a9a6c9;
+    --acc:#8b5cf6;
+    --acc2:#22d3ee;
+    --ok:#34d399;
+  }
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(1100px 560px at 8% -12%, #3b1a68 0%, transparent 62%),
+      radial-gradient(900px 520px at 96% -4%, #0e4b5c 0%, transparent 58%),
+      var(--bg);
+    min-height:100vh;
+    padding:22px 14px 70px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{margin-bottom:18px}
+  h1{
+    font-size:clamp(26px,5.4vw,42px);
+    margin:0 0 8px;
+    letter-spacing:-.8px;
+    line-height:1.08;
+    background:linear-gradient(92deg,#c4b5fd,#22d3ee 58%,#a7f3d0);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:var(--dim);font-size:14.5px;margin:0;max-width:60ch;line-height:1.5}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:16px;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .card + .card{margin-top:14px}
+  h2{
+    font-size:12px;letter-spacing:1.6px;text-transform:uppercase;
+    color:var(--dim);margin:0 0 12px;font-weight:600;
+  }
+  /* ---------- transporte ---------- */
+  .transport{display:flex;flex-wrap:wrap;gap:10px}
+  button{
+    font:inherit;font-size:14.5px;font-weight:600;
+    color:var(--txt);
+    background:var(--panel2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 16px;
+    cursor:pointer;
+    transition:transform .12s ease, background .18s ease, border-color .18s ease;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  button:hover{background:rgba(255,255,255,.15)}
+  button:active{transform:scale(.97)}
+  button.primary{
+    background:linear-gradient(120deg,#7c3aed,#6366f1 55%,#0ea5e9);
+    border-color:transparent;
+    box-shadow:0 6px 22px rgba(99,102,241,.35);
+  }
+  button.primary:hover{filter:brightness(1.1)}
+  button.rec.on{background:linear-gradient(120deg,#e11d48,#f43f5e);border-color:transparent}
+  button.heart{background:linear-gradient(120deg,#db2777,#f472b6);border-color:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+  /* ---------- pantalla ---------- */
+  .stage{
+    display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:center;
+  }
+  @media(max-width:720px){.stage{grid-template-columns:1fr}}
+  .chord{
+    font-size:clamp(40px,9vw,62px);
+    font-weight:700;letter-spacing:-2px;line-height:1;
+    background:linear-gradient(100deg,#fff,#c4b5fd 60%,#67e8f9);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    margin:0;
+    transition:opacity .2s;
+  }
+  .meta{color:var(--dim);font-size:13.5px;margin-top:9px;line-height:1.6}
+  .meta b{color:#ddd8ff;font-weight:600}
+  .pill{
+    display:inline-block;padding:3px 10px;border-radius:999px;
+    background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.35);
+    color:#ddd6fe;font-size:12px;font-weight:600;margin-right:6px;
+  }
+  canvas#viz{width:100%;height:96px;display:block}
+  /* ---------- controles ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 20px}
+  label.field{display:block;font-size:13px;color:var(--dim);font-weight:600}
+  .val{float:right;color:#cdc7f7;font-variant-numeric:tabular-nums;font-weight:500}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:6px 0 0;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:6px;border-radius:99px;
+    background:linear-gradient(90deg,#8b5cf6,#22d3ee);
+    opacity:.85;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:#fff;border:0;margin-top:-6px;box-shadow:0 2px 8px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#22d3ee)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+  select{
+    width:100%;margin-top:7px;padding:10px 12px;border-radius:11px;font:inherit;font-size:14px;
+    background:rgba(20,16,38,.9);color:var(--txt);border:1px solid var(--line);cursor:pointer;
+  }
+  .switches{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .switch{
+    display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border-radius:11px;
+    background:var(--panel2);border:1px solid var(--line);font-size:13.5px;font-weight:600;
+    cursor:pointer;user-select:none;
+  }
+  .switch input{accent-color:#8b5cf6;width:17px;height:17px;cursor:pointer}
+  /* ---------- canciones ---------- */
+  .songs{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
+  .songs li{
+    display:flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);
+    border-radius:13px;padding:10px 12px;
+  }
+  .songs .info{flex:1;min-width:0}
+  .songs .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .songs .dt{color:var(--dim);font-size:12px;margin-top:2px}
+  .icon{
+    padding:8px 10px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.07);
+    border:1px solid var(--line);line-height:1;cursor:pointer;color:var(--txt);
+  }
+  .icon:hover{background:rgba(255,255,255,.16)}
+  .empty{color:var(--dim);font-size:13.5px;line-height:1.6;margin:0}
+  .rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  audio{width:100%;margin-top:12px;filter:invert(.92) hue-rotate(180deg)}
+  a.dl{
+    display:inline-block;margin-top:9px;color:#7dd3fc;font-size:13.5px;font-weight:600;
+    text-decoration:none;border-bottom:1px dashed rgba(125,211,252,.5);
+  }
+  details{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+  summary{cursor:pointer;color:#cdc7f7;font-size:13.5px;font-weight:600}
+  details p{color:var(--dim);font-size:13.5px;line-height:1.65;margin:9px 0 0}
+  .foot{color:#7b76a0;font-size:12.5px;text-align:center;margin-top:24px;line-height:1.7}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+    background:rgba(24,19,45,.96);border:1px solid var(--line);
+    color:#e9e7ff;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Compositor IA</h1>
+    <p class="sub">Un sintetizador que inventa canciones con armonías, bajos, melodías y batería. Todo suena en tu navegador, sin instalar nada y sin costo.</p>
+  </header>
+
+  <section class="card">
+    <div class="transport">
+      <button id="btnCompose" class="primary">✦ Componer</button>
+      <button id="btnPlay">▶ Reproducir</button>
+      <button id="btnRec" class="rec">● Grabar</button>
+      <button id="btnSave" class="heart">♥ Guardar</button>
+    </div>
+    <div id="recBox" class="hidden">
+      <audio id="recAudio" controls></audio>
+      <a id="recLink" class="dl" download="composicion.webm">Descargar grabación</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="stage">
+      <div>
+        <h2>Sonando ahora</h2>
+        <p id="chordName" class="chord">—</p>
+        <div class="meta">
+          <span id="keyInfo"><span class="pill">—</span></span>
+          <div id="barInfo" style="margin-top:8px">Presiona «Componer» para crear una canción.</div>
+        </div>
+      </div>
+      <canvas id="viz" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sonido y armonía</h2>
+    <div class="grid">
+      <label class="field">Tempo <span class="val" id="tempoVal">100</span>
+        <input type="range" id="tempo" min="64" max="150" value="100">
+      </label>
+      <label class="field">Creatividad <span class="val" id="creaVal">50</span>
+        <input type="range" id="crea" min="0" max="100" value="50">
+      </label>
+      <label class="field">Volumen <span class="val" id="volVal">80</span>
+        <input type="range" id="vol" min="0" max="100" value="80">
+      </label>
+      <label class="field">Reverb <span class="val" id="revVal">45</span>
+        <input type="range" id="rev" min="0" max="100" value="45">
+      </label>
+      <label class="field">Eco <span class="val" id="ecoVal">30</span>
+        <input type="range" id="eco" min="0" max="100" value="30">
+      </label>
+      <label class="field">Instrumento de la melodía
+        <select id="inst">
+          <option value="sine">Suave (sine)</option>
+          <option value="triangle" selected>Flauta (triangle)</option>
+          <option value="square">Retro (square)</option>
+          <option value="sawtooth">Brillante (sawtooth)</option>
+        </select>
+      </label>
+    </div>
+    <div class="switches">
+      <label class="switch"><input type="checkbox" id="swHarm" checked> Armonías</label>
+      <label class="switch"><input type="checkbox" id="swDrums" checked> Batería</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Mis canciones guardadas</h2>
+    <ul id="songsList" class="songs"></ul>
+    <p id="songsEmpty" class="empty">Todavía no guardaste ninguna canción. Presiona «Componer», y cuando algo te guste, toca «♥ Guardar».</p>
+    <div class="rowbtns">
+      <button id="btnExport">⬇ Exportar copia</button>
+      <button id="btnImport">⬆ Importar</button>
+      <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+    </div>
+    <details>
+      <summary>Cómo funciona y dónde se guardan tus canciones</summary>
+      <p>La app usa composición generativa: elige una tonalidad y una escala, arma una progresión de acordes con reglas de armonía (por ejemplo, la tensión del quinto grado vuelve al primero), y escribe melodías que caen en notas del acorde en los tiempos fuertes. Cada canción tiene Estrofa, Coro, Estrofa, Coro y Final. La segunda voz canta una tercera diatónica por debajo, y en los coros se suma una tercera por encima.</p>
+      <p>Es armonía por reglas con azar controlado, no una red neuronal: funciona sin internet y gratis. Tus canciones se guardan en el almacenamiento de este navegador. Si borras los datos del navegador se pierden, así que usa «Exportar copia» de vez en cuando para tener un respaldo.</p>
+    </details>
+  </section>
+
+  <p class="foot">Hecho con Web Audio API · Funciona sin conexión una vez cargada · Gratis</p>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     Utilidades
+  ============================================================ */
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  let toastTimer = null;
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  /* ============================================================
+     Escalas y armonía
+  ============================================================ */
+  const SCALES = {
+    "mayor": {
+      steps: [0,2,4,5,7,9,11],
+      q: ["","m","m","","","m","dim"],
+      verse: [[0,5,3,4],[0,3,5,4],[5,3,0,4],[0,4,5,3]],
+      chorus: [[3,4,0,5],[0,5,3,4],[5,3,0,4]]
+    },
+    "menor": {
+      steps: [0,2,3,5,7,8,10],
+      q: ["m","dim","","m","m","",""],
+      verse: [[0,5,2,6],[0,3,4,0],[0,6,5,4],[0,3,6,4]],
+      chorus: [[5,3,0,4],[0,4,5,3],[0,5,2,4]]
+    },
+    "dórica": {
+      steps: [0,2,3,5,7,9,10],
+      q: ["m","m","","","m","dim",""],
+      verse: [[0,3,0,6],[0,6,3,0],[0,3,6,0]],
+      chorus: [[0,3,6,0],[3,0,6,3],[0,6,3,0]]
+    },
+    "lidia": {
+      steps: [0,2,4,6,7,9,11],
+      q: ["","","m","dim","","m","m"],
+      verse: [[0,1,0,4],[0,4,1,0],[0,1,4,0]],
+      chorus: [[0,1,4,0],[4,0,1,4],[0,4,1,0]]
+    }
+  };
+
+  // nota de la escala; idx puede salir del rango 0..6 (sube o baja de octava)
+  function scaleNote(base, steps, idx){
+    const oct = Math.floor(idx / 7);
+    const i = ((idx % 7) + 7) % 7;
+    return base + steps[i] + 12 * oct;
+  }
+
+  function fitRange(midi, lo, hi){
+    let m = midi;
+    while (m > hi) m -= 12;
+    while (m < lo) m += 12;
+    return m;
+  }
+
+  function nearestClass(idx, classes){
+    for (let d = 0; d <= 7; d++){
+      for (const cand of [idx - d, idx + d]){
+        const pc = ((cand % 7) + 7) % 7;
+        if (classes.indexOf(pc) !== -1) return cand;
+      }
+    }
+    return idx;
+  }
+
+  /* ============================================================
+     Generación de melodía
+  ============================================================ */
+  const RHYTHMS_LOW  = [[0,2],[0,1.5,2,3],[0,2,3],[0,2,3,3.5]];
+  const RHYTHMS_MID  = [[0,0.5,1,2,2.5,3],[0,1,2,3],[0,1,1.5,2,3.5],[0,0.5,1.5,2,3]];
+  const RHYTHMS_HIGH = [[0,0.5,1,1.5,2,2.5,3,3.5],[0,0.5,1,2,2.5,3,3.5],[0,1,1.5,2,2.5,3,3.5],[0,0.5,1,1.5,2,3,3.5]];
+
+  function genMelodyBar(chordDeg, creativity, st){
+    const pool = creativity < 0.34 ? RHYTHMS_LOW : (creativity < 0.67 ? RHYTHMS_MID : RHYTHMS_HIGH);
+    const pos = pick(pool);
+    const chordClasses = [chordDeg % 7, (chordDeg + 2) % 7, (chordDeg + 4) % 7];
+    const out = [];
+    let idx = st.lastIdx;
+
+    for (let i = 0; i < pos.length; i++){
+      const t = pos[i];
+      const strong = (t % 2 === 0) && Number.isInteger(t);
+
+      if (strong && Math.random() < 0.72){
+        idx = nearestClass(idx, chordClasses);
+      } else {
+        let step = pick([-2,-1,-1,1,1,2,0,-1,1]);
+        if (Math.random() < 0.18) step = pick([-4,-3,3,4]);
+        idx += step;
+      }
+
+      while (idx < 0) idx += 7;
+      while (idx > 10) idx -= 7;
+      idx = clamp(idx, 0, 10);
+
+      const next = (i + 1 < pos.length) ? pos[i + 1] : 4;
+      const dur = Math.max(0.14, (next - t) * 0.9);
+      out.push({ t: t, idx: idx, dur: dur, vel: strong ? 0.95 : 0.72 });
+    }
+    st.lastIdx = idx;
+    return out;
+  }
+
+  /* ============================================================
+     Generar la canción completa (datos puros, guardables)
+  ============================================================ */
+  function generateSong(creativity){
+    const scaleName = pick(Object.keys(SCALES));
+    const sc = SCALES[scaleName];
+    const pc = pick([0,2,4,5,7,9,10,3,8]);
+    const keyRoot = 36 + pc;                 // C2 como referencia del bajo
+    const tempo = Math.round(rnd(84, 116));
+    const verseProg = pick(sc.verse);
+    const chorusProg = pick(sc.chorus);
+
+    const sections = [
+      { name: "Estrofa", n: 4, prog: verseProg,  drums: "verse",  energy: 0 },
+      { name: "Coro",    n: 4, prog: chorusProg, drums: "chorus", energy: 1 },
+      { name: "Estrofa", n: 4, prog: verseProg,  drums: "verse",  energy: 0 },
+      { name: "Coro",    n: 4, prog: chorusProg, drums: "chorus", energy: 1 },
+      { name: "Final",   n: 4, prog: verseProg,  drums: "final",  energy: 1 }
+    ];
+
+    const bars = [];
+    const st = { lastIdx: 2 };
+
+    sections.forEach(sec => {
+      for (let b = 0; b < sec.n; b++){
+        const deg = sec.prog[b % sec.prog.length];
+        const chordNotes = [0,2,4].map(k => scaleNote(keyRoot + 24, sc.steps, deg + k));
+        const rootMidi = chordNotes[0];
+        const q = sc.q[((deg % 7) + 7) % 7];
+        const chordName = NOTE_NAMES[((rootMidi % 12) + 12) % 12] + (q === "dim" ? "°" : q);
+
+        const raw = genMelodyBar(deg, creativity, st);
+        const melody = raw.map(n => ({
+          t: n.t,
+          midi: fitRange(scaleNote(keyRoot + 36, sc.steps, n.idx), 67, 91),
+          dur: n.dur,
+          vel: n.vel
+        }));
+
+        const harm = [];
+        raw.forEach(n => {
+          harm.push({
+            t: n.t,
+            midi: fitRange(scaleNote(keyRoot + 36, sc.steps, n.idx - 2), 55, 86),
+            dur: n.dur,
+            vel: n.vel * 0.55
+          });
+          if (sec.energy > 0){
+            harm.push({
+              t: n.t,
+              midi: fitRange(scaleNote(keyRoot + 36, sc.steps, n.idx + 2), 60, 88),
+              dur: n.dur,
+              vel: n.vel * 0.3
+            });
+          }
+        });
+
+        bars.push({
+          section: sec.name,
+          energy: sec.energy,
+          drums: sec.drums,
+          chordName: chordName,
+          chordNotes: chordNotes,
+          bassMidi: fitRange(scaleNote(keyRoot, sc.steps, deg), 28, 50),
+          melody: melody,
+          harm: harm
+        });
+      }
+    });
+
+    return {
+      id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      root: keyRoot,
+      scaleName: scaleName,
+      keyLabel: NOTE_NAMES[pc] + " " + scaleName,
+      tempo: tempo,
+      bars: bars
+    };
+  }
+
+  /* ============================================================
+     Audio
+  ============================================================ */
+  const A = {
+    ctx: null, master: null, analyser: null,
+    revIn: null, delayIn: null, streamDest: null, noiseBuf: null
+  };
+
+  function makeImpulse(seconds, decay){
+    const rate = A.ctx.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = A.ctx.createBuffer(2, len, rate);
+    for (let c = 0; c < 2; c++){
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++){
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+
+  function initAudio(){
+    if (A.ctx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    A.ctx = new Ctx();
+
+    A.master = A.ctx.createGain();
+    A.master.gain.value = 0.72;
+
+    A.analyser = A.ctx.createAnalyser();
+    A.analyser.fftSize = 1024;
+    A.analyser.smoothingTimeConstant = 0.78;
+
+    A.master.connect(A.analyser);
+    A.analyser.connect(A.ctx.destination);
+
+    // reverb
+    const conv = A.ctx.createConvolver();
+    conv.buffer = makeImpulse(2.6, 2.4);
+    A.revIn = A.ctx.createGain();
+    A.revIn.gain.value = 1;
+    const revOut = A.ctx.createGain();
+    revOut.gain.value = 0.85;
+    A.revIn.connect(conv);
+    conv.connect(revOut);
+    revOut.connect(A.master);
+
+    // eco
+    A.delayIn = A.ctx.createGain();
+    A.delayIn.gain.value = 1;
+    const del = A.ctx.createDelay(1.0);
+    del.delayTime.value = 0.34;
+    const fb = A.ctx.createGain();
+    fb.gain.value = 0.32;
+    const dOut = A.ctx.createGain();
+    dOut.gain.value = 0.7;
+    A.delayIn.connect(del);
+    del.connect(fb);
+    fb.connect(del);
+    del.connect(dOut);
+    dOut.connect(A.master);
+
+    // ruido blanco para batería
+    const nlen = Math.floor(A.ctx.sampleRate * 1.0);
+    A.noiseBuf = A.ctx.createBuffer(1, nlen, A.ctx.sampleRate);
+    const nd = A.noiseBuf.getChannelData(0);
+    for (let i = 0; i < nlen; i++) nd[i] = Math.random() * 2 - 1;
+
+    // salida para grabar
+    try {
+      A.streamDest = A.ctx.createMediaStreamDestination();
+      A.master.connect(A.streamDest);
+    } catch (e){ A.streamDest = null; }
+
+    applyVolume();
+  }
+
+  function voice(o){
+    if (!A.ctx) return;
+    const now = A.ctx.currentTime;
+    const t0 = Math.max(o.t, now + 0.001);
+    const dur = Math.max(0.06, o.dur || 0.2);
+    const peak = Math.max(0.0002, o.gain == null ? 0.14 : o.gain);
+    const attack = Math.max(0.004, o.attack == null ? 0.012 : o.attack);
+    const rel = Math.max(0.03, o.release == null ? 0.18 : o.release);
+    const freq = mtof(o.midi);
+
+    const g = A.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + attack);
+    if (o.sustain){
+      g.gain.setValueAtTime(peak, t0 + Math.max(attack, dur));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, dur) + rel);
+    } else {
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur + rel);
+    }
+
+    let tail = g;
+    if (o.cutoff){
+      const f = A.ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = o.cutoff;
+      f.Q.value = o.q || 0.9;
+      g.connect(f);
+      tail = f;
+    }
+    tail.connect(A.master);
+    if (o.rev){ const r = A.ctx.createGain(); r.gain.value = o.rev; tail.connect(r); r.connect(A.revIn); }
+    if (o.dly){ const d = A.ctx.createGain(); d.gain.value = o.dly; tail.connect(d); d.connect(A.delayIn); }
+
+    const nOsc = o.oscs || 1;
+    const stopAt = t0 + dur + attack + rel + 0.1;
+    for (let i = 0; i < nOsc; i++){
+      const osc = A.ctx.createOscillator();
+      osc.type = o.type || "sine";
+      osc.frequency.value = freq;
+      if (i > 0) osc.detune.value = (o.detune || 7) * (i % 2 ? -1 : 1);
+      osc.connect(g);
+      osc.start(t0);
+      osc.stop(stopAt);
+    }
+  }
+
+  function drumKick(t, gain){
+    if (!A.ctx) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+    g.gain.setValueAtTime(Math.max(0.001, gain || 0.85), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(g); g.connect(A.master);
+    o.start(t); o.stop(t + 0.4);
+  }
+
+  function noiseHit(t, gain, dur, hp){
+    if (!A.ctx || !A.noiseBuf) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const src = A.ctx.createBufferSource();
+    src.buffer = A.noiseBuf;
+    const f = A.ctx.createBiquadFilter();
+    f.type = "highpass";
+    f.frequency.value = hp || 1500;
+    const g = A.ctx.createGain();
+    g.gain.setValueAtTime(Math.max(0.001, gain), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(A.master);
+    src.start(t); src.stop(t + dur + 0.03);
+  }
+
+  function drumSnare(t, gain){
+    noiseHit(t, (gain || 0.3) * 0.8, 0.17, 1400);
+    if (!A.ctx) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(190, t);
+    o.frequency.exponentialRampToValueAtTime(140, t + 0.1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime((gain || 0.3) * 0.5, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(A.master);
+    o.start(t); o.stop(t + 0.16);
+  }
+
+  function drumTom(t, gain){
+    if (!A.ctx) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(90, t + 0.18);
+    g.gain.setValueAtTime(Math.max(0.001, gain || 0.4), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.connect(g); g.connect(A.master);
+    o.start(t); o.stop(t + 0.3);
+  }
+
+  const DRUMS = {
+    verse:  { kick: [0,8],          snare: [4,12], hat: [0,2,4,6,8,10,12,14], tom: [] },
+    chorus: { kick: [0,3,8,11],     snare: [4,12], hat: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15], tom: [15] },
+    final:  { kick: [0,8,10],       snare: [4,12], hat: [0,2,4,6,8,10,12], tom: [14,15] }
+  };
+
+  /* ============================================================
+     Estado del reproductor
+  ============================================================ */
+  const P = {
+    song: null,
+    playing: false,
+    loop: false,
+    autoNext: false,
+    barIdx: 0,
+    nextBarTime: 0,
+    timer: null,
+    uiToken: 0,
+    recorder: null,
+    chunks: [],
+    recUrl: null
+  };
+
+  function getSettings(){
+    return {
+      tempo: +document.getElementById("tempo").value,
+      creativity: +document.getElementById("crea").value / 100,
+      volume: +document.getElementById("vol").value / 100,
+      reverb: +document.getElementById("rev").value / 100,
+      echo: +document.getElementById("eco").value / 100,
+      instrument: document.getElementById("inst").value,
+      harmony: document.getElementById("swHarm").checked,
+      drums: document.getElementById("swDrums").checked
+    };
+  }
+
+  function applyVolume(){
+    if (!A.ctx) return;
+    const v = getSettings().volume;
+    A.master.gain.setTargetAtTime(v * 0.9, A.ctx.currentTime, 0.05);
+  }
+
+  function scheduleBar(bar, t, barDur, idx, song){
+    const s = getSettings();
+    const beat = barDur / 4;
+
+    // pad de acordes
+    bar.chordNotes.forEach((m, i) => {
+      voice({
+        t: t, midi: m, dur: barDur * 0.94, type: "sawtooth", oscs: 2, detune: 9,
+        gain: 0.042, attack: 0.3, release: 0.5, sustain: true,
+        cutoff: 1100 + bar.energy * 700, rev: s.reverb * 0.55, dly: s.echo * 0.15
+      });
+    });
+
+    // bajo
+    const bassSteps = bar.energy > 0 ? [0, 1.5, 2, 3] : [0, 2];
+    bassSteps.forEach((b, i) => {
+      voice({
+        t: t + b * beat,
+        midi: bar.bassMidi + (i === 1 && bar.energy > 0 ? 7 : 0),
+        dur: (b === 1.5 ? 0.4 : 0.85) * beat,
+        type: "triangle",
+        gain: 0.2, attack: 0.01, release: 0.12,
+        cutoff: 700, rev: s.reverb * 0.1
+      });
+    });
+
+    // melodía
+    bar.melody.forEach(n => {
+      voice({
+        t: t + n.t * beat,
+        midi: n.midi,
+        dur: n.dur * beat,
+        type: s.instrument,
+        gain: 0.115 * (0.7 + n.vel * 0.4),
+        attack: 0.008, release: 0.16,
+        cutoff: 4200, rev: s.reverb * 0.45, dly: s.echo * 0.5
+      });
+    });
+
+    // armonías (segunda y, en coros, tercera voz)
+    if (s.harmony){
+      bar.harm.forEach(n => {
+        voice({
+          t: t + n.t * beat,
+          midi: n.midi,
+          dur: n.dur * beat,
+          type: "triangle",
+          gain: 0.075 * (0.6 + n.vel),
+          attack: 0.02, release: 0.22,
+          cutoff: 3200, rev: s.reverb * 0.6, dly: s.echo * 0.35
+        });
+      });
+    }
+
+    // batería
+    if (s.drums){
+      const pat = DRUMS[bar.drums] || DRUMS.verse;
+      const step = barDur / 16;
+      pat.kick.forEach(s16 => drumKick(t + s16 * step, 0.8));
+      pat.snare.forEach(s16 => drumSnare(t + s16 * step, 0.24));
+      pat.hat.forEach(s16 => noiseHit(t + s16 * step, 0.075, 0.045, 7500));
+      pat.tom.forEach(s16 => drumTom(t + s16 * step, 0.3));
+    }
+
+    // actualizar pantalla justo cuando empieza el compás
+    const delayMs = Math.max(0, (t - A.ctx.currentTime) * 1000);
+    const token = ++P.uiToken;
+    setTimeout(() => {
+      if (P.playing && token === P.uiToken) showBar(bar, idx, song);
+    }, delayMs);
+  }
+
+  function tick(){
+    if (!P.playing || !A.ctx) return;
+    const now = A.ctx.currentTime;
+    let guard = 0;
+
+    while (P.nextBarTime < now + 0.4 && guard++ < 10){
+      const song = P.song;
+      if (!song || !song.bars.length) break;
+
+      if (P.barIdx >= song.bars.length){
+        if (P.loop){
+          P.barIdx = 0;
+        } else if (P.autoNext){
+          const ns = generateSong(getSettings().creativity);
+          P.song = ns;
+          P.barIdx = 0;
+          setSongUI(ns);
+          toast("Nueva canción: " + ns.keyLabel);
+        } else {
+          const endAt = P.nextBarTime;
+          P.playing = false;
+          clearInterval(P.timer);
+          P.timer = null;
+          setTimeout(() => { if (!P.playing) setStoppedUI(); },
+            Math.max(0, (endAt - now) * 1000) + 120);
+          break;
+        }
+      }
+
+      const bar = P.song.bars[P.barIdx];
+      const barDur = 4 * 60 / (P.song.tempo || 100);
+      scheduleBar(bar, P.nextBarTime, barDur, P.barIdx, P.song);
+      P.nextBarTime += barDur;
+      P.barIdx++;
+    }
+  }
+
+  function playSong(song, opts){
+    initAudio();
+    if (A.ctx.state === "suspended") A.ctx.resume();
+    stopPlayback(true);
+    P.song = song;
+    P.loop = !!(opts && opts.loop);
+    P.autoNext = !!(opts && opts.autoNext);
+    P.barIdx = 0;
+    P.nextBarTime = A.ctx.currentTime + 0.14;
+    P.playing = true;
+    P.timer = setInterval(tick, 35);
+    tick();
+    updateTransport();
+    setSongUI(song);
+    if (song.tempo){
+      const tEl = document.getElementById("tempo");
+      tEl.value = song.tempo;
+      document.getElementById("tempoVal").textContent = tEl.value;
+    }
+  }
+
+  function stopPlayback(silent){
+    P.playing = false;
+    if (P.timer){ clearInterval(P.timer); P.timer = null; }
+    if (!silent) setStoppedUI();
+    updateTransport();
+  }
+
+  function setStoppedUI(){
+    document.getElementById("chordName").textContent = "—";
+    document.getElementById("barInfo").textContent = "Detenido. Presiona ▶ para escuchar de nuevo o ✦ para una canción nueva.";
+    document.getElementById("chordName").style.opacity = "0.5";
+  }
+
+  function setSongUI(song){
+    document.getElementById("keyInfo").innerHTML =
+      '<span class="pill">' + song.keyLabel + '</span>' +
+      '<span class="pill">' + song.tempo + ' BPM</span>' +
+      '<span class="pill">' + song.bars.length + ' compases</span>';
+    document.getElementById("barInfo").textContent = "Presiona ▶ Reproducir para escucharla.";
+    document.getElementById("chordName").style.opacity = "1";
+    document.getElementById("chordName").textContent = song.bars[0] ? song.bars[0].chordName : "—";
+  }
+
+  function showBar(bar, idx, song){
+    const el = document.getElementById("chordName");
+    el.textContent = bar.chordName;
+    el.style.opacity = "1";
+    document.getElementById("barInfo").textContent =
+      bar.section + " · compás " + (idx + 1) + " de " + song.bars.length;
+  }
+
+  function updateTransport(){
+    const b = document.getElementById("btnPlay");
+    b.textContent = P.playing ? "■ Detener" : "▶ Reproducir";
+  }
+
+  /* ============================================================
+     Visualizador
+  ============================================================ */
+  (function vizLoop(){
+    const canvas = document.getElementById("viz");
+    const ctx2 = canvas.getContext("2d");
+
+    function draw(){
+      requestAnimationFrame(draw);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = canvas.clientWidth || 300;
+      const h = canvas.clientHeight || 96;
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)){
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2.clearRect(0, 0, w, h);
+
+      const n = 52;
+      const gap = 2.5;
+      const bw = Math.max(1.5, (w - gap * (n - 1)) / n);
+
+      let data = null;
+      if (A.analyser){
+        data = new Uint8Array(A.analyser.frequencyBinCount);
+        A.analyser.getByteFrequencyData(data);
+      }
+
+      const grad = ctx2.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, "rgba(34,211,238,.55)");
+      grad.addColorStop(0.55, "rgba(139,92,246,.9)");
+      grad.addColorStop(1, "rgba(244,114,182,.95)");
+      ctx2.fillStyle = grad;
+
+      for (let i = 0; i < n; i++){
+        let v = 0;
+        if (data){
+          const p = Math.pow(i / n, 1.5);
+          const bin = Math.floor(p * data.length * 0.72);
+          v = data[bin] / 255;
+          v = v * v;
+        } else {
+          v = 0.02 + 0.015 * Math.sin(i * 0.6 + Date.now() / 900);
+        }
+        const bh = Math.max(2.5, v * h * 0.96);
+        const x = i * (bw + gap);
+        ctx2.beginPath();
+        const r = Math.min(bw / 2, 3);
+        const y = h - bh;
+        if (ctx2.roundRect) ctx2.roundRect(x, y, bw, bh, r);
+        else ctx2.rect(x, y, bw, bh);
+        ctx2.fill();
+      }
+    }
+    draw();
+  })();
+
+  /* ============================================================
+     Almacenamiento de canciones
+  ============================================================ */
+  const LS_KEY = "compositor-ia-canciones-v1";
+
+  function loadSaved(){
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e){ return []; }
+  }
+  function persist(list){
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(list));
+      return true;
+    } catch (e){
+      toast("No se pudo guardar: el almacenamiento del navegador está lleno.");
+      return false;
+    }
+  }
+
+  function fmtDate(ts){
+    try {
+      return new Date(ts).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+    } catch (e){ return ""; }
+  }
+
+  function renderSongs(){
+    const list = loadSaved();
+    const ul = document.getElementById("songsList");
+    const empty = document.getElementById("songsEmpty");
+    ul.innerHTML = "";
+    empty.classList.toggle("hidden", list.length > 0);
+
+    list.forEach(item => {
+      const li = document.createElement("li");
+
+      const info = document.createElement("div");
+      info.className = "info";
+      const nm = document.createElement("div");
+      nm.className = "nm";
+      nm.textContent = item.name;
+      const dt = document.createElement("div");
+      dt.className = "dt";
+      dt.textContent = (item.song && item.song.keyLabel ? item.song.keyLabel : "") +
+        " · " + (item.song && item.song.tempo ? item.song.tempo + " BPM" : "") +
+        (item.ts ? " · " + fmtDate(item.ts) : "");
+      info.appendChild(nm);
+      info.appendChild(dt);
+
+      const bPlay = document.createElement("button");
+      bPlay.className = "icon";
+      bPlay.textContent = "▶";
+      bPlay.title = "Reproducir en bucle";
+      bPlay.addEventListener("click", () => {
+        playSong(JSON.parse(JSON.stringify(item.song)), { loop: true });
+        toast("Reproduciendo: " + item.name);
+      });
+
+      const bRen = document.createElement("button");
+      bRen.className = "icon";
+      bRen.textContent = "✏️";
+      bRen.title = "Renombrar";
+      bRen.addEventListener("click", () => {
+        const nuevo = prompt("Nuevo nombre para la canción:", item.name);
+        if (nuevo === null) return;
+        const limpio = nuevo.trim().slice(0, 60);
+        if (!limpio) return;
+        const all = loadSaved();
+        const found = all.find(x => x.id === item.id);
+        if (found){ found.name = limpio; persist(all); renderSongs(); }
+      });
+
+      const bDel = document.createElement("button");
+      bDel.className = "icon";
+      bDel.textContent = "🗑";
+      bDel.title = "Borrar";
+      bDel.addEventListener("click", () => {
+        if (!confirm('¿Borrar «' + item.name + '»? Esta acción no se puede deshacer.')) return;
+        persist(loadSaved().filter(x => x.id !== item.id));
+        renderSongs();
+        toast("Canción borrada");
+      });
+
+      li.appendChild(info);
+      li.appendChild(bPlay);
+      li.appendChild(bRen);
+      li.appendChild(bDel);
+      ul.appendChild(li);
+    });
+  }
+
+  function doSave(){
+    if (!P.song){ toast("Primero crea una canción con ✦ Componer"); return; }
+    const sugerido = P.song.keyLabel + " · " + P.song.tempo + " BPM";
+    const nombre = prompt("Nombre para esta canción:", sugerido);
+    if (nombre === null) return;
+    const limpio = (nombre.trim() || sugerido).slice(0, 60);
+
+    const list = loadSaved();
+    list.unshift({
+      id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: limpio,
+      ts: Date.now(),
+      song: JSON.parse(JSON.stringify(P.song))
+    });
+    if (persist(list)){
+      renderSongs();
+      toast("Guardada: " + limpio);
+    }
+  }
+
+  function doExport(){
+    const list = loadSaved();
+    if (!list.length){ toast("No hay canciones para exportar"); return; }
+    const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mis-canciones.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast("Copia exportada");
+  }
+
+  function doImport(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        const arr = Array.isArray(data) ? data : (data && Array.isArray(data.songs) ? data.songs : null);
+        if (!arr) throw new Error("formato");
+        const valid = arr.filter(x => x && x.song && Array.isArray(x.song.bars) && x.song.bars.length);
+        if (!valid.length) throw new Error("vacío");
+        const current = loadSaved();
+        const ids = new Set(current.map(x => x.id));
+        let added = 0;
+        valid.forEach(x => {
+          if (!x.id || ids.has(x.id)) x.id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+          ids.add(x.id);
+          if (!x.name) x.name = "Canción importada";
+          if (!x.ts) x.ts = Date.now();
+          current.unshift(x);
+          added++;
+        });
+        if (persist(current)){
+          renderSongs();
+          toast("Se importaron " + added + " canciones");
+        }
+      } catch (e){
+        toast("El archivo no es una copia válida de canciones");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ============================================================
+     Grabación
+  ============================================================ */
+  function toggleRecording(){
+    initAudio();
+    if (A.ctx.state === "suspended") A.ctx.resume();
+
+    if (P.recorder && P.recorder.state === "recording"){
+      P.recorder.stop();
+      return;
+    }
+    if (!A.streamDest){
+      toast("Tu navegador no permite grabar el audio");
+      return;
+    }
+    try {
+      P.chunks = [];
+      const mr = new MediaRecorder(A.streamDest.stream);
+      mr.ondataavailable = e => { if (e.data && e.data.size) P.chunks.push(e.data); };
+      mr.onstop = () => {
+        const type = mr.mimeType || "audio/webm";
+        const blob = new Blob(P.chunks, { type: type });
+        if (P.recUrl) URL.revokeObjectURL(P.recUrl);
+        P.recUrl = URL.createObjectURL(blob);
+        const box = document.getElementById("recBox");
+        box.classList.remove("hidden");
+        document.getElementById("recAudio").src = P.recUrl;
+        const link = document.getElementById("recLink");
+        link.href = P.recUrl;
+        link.download = "composicion-" + Date.now() + ".webm";
+        const btn = document.getElementById("btnRec");
+        btn.classList.remove("on");
+        btn.textContent = "● Grabar";
+        toast("Grabación lista para escuchar y descargar");
+      };
+      mr.start();
+      P.recorder = mr;
+      const btn = document.getElementById("btnRec");
+      btn.classList.add("on");
+      btn.textContent = "■ Detener grabación";
+      toast("Grabando… presiona otra vez para parar");
+    } catch (e){
+      toast("No se pudo iniciar la grabación");
+    }
+  }
+
+  /* ============================================================
+     Conexión de la interfaz
+  ============================================================ */
+  const tempoEl = document.getElementById("tempo");
+  const creaEl = document.getElementById("crea");
+  const volEl = document.getElementById("vol");
+  const revEl = document.getElementById("rev");
+  const ecoEl = document.getElementById("eco");
+
+  function syncLabels(){
+    document.getElementById("tempoVal").textContent = tempoEl.value;
+    document.getElementById("creaVal").textContent = creaEl.value;
+    document.getElementById("volVal").textContent = volEl.value;
+    document.getElementById("revVal").textContent = revEl.value;
+    document.getElementById("ecoVal").textContent = ecoEl.value;
+  }
+
+  tempoEl.addEventListener("input", () => {
+    syncLabels();
+    if (P.song) P.song.tempo = +tempoEl.value;
+  });
+  creaEl.addEventListener("input", syncLabels);
+  volEl.addEventListener("input", () => { syncLabels(); applyVolume(); });
+  revEl.addEventListener("input", syncLabels);
+  ecoEl.addEventListener("input", syncLabels);
+
+  document.getElementById("swHarm").addEventListener("change", () => {
+    toast(document.getElementById("swHarm").checked ? "Armonías activadas" : "Armonías desactivadas");
+  });
+  document.getElementById("swDrums").addEventListener("change", () => {
+    toast(document.getElementById("swDrums").checked ? "Batería activada" : "Batería desactivada");
+  });
+
+  document.getElementById("btnCompose").addEventListener("click", () => {
+    const song = generateSong(getSettings().creativity);
+    playSong(song, { autoNext: true });
+    toast("Componiendo en " + song.keyLabel);
+  });
+
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (P.playing){
+      stopPlayback(false);
+      return;
+    }
+    if (!P.song){
+      const s = generateSong(getSettings().creativity);
+      playSong(s, { autoNext: true });
+      return;
+    }
+    if (A.ctx && P.song.tempo) P.song.tempo = +document.getElementById("tempo").value;
+    playSong(P.song, { autoNext: true });
+  });
+
+  document.getElementById("btnRec").addEventListener("click", toggleRecording);
+  document.getElementById("btnSave").addEventListener("click", doSave);
+  document.getElementById("btnExport").addEventListener("click", doExport);
+
+  const fileInput = document.getElementById("fileImport");
+  document.getElementById("btnImport").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (f) doImport(f);
+    fileInput.value = "";
+  });
+
+  /* ============================================================
+     Arranque
+  ============================================================ */
+  syncLabels();
+  renderSongs();
+  P.song = generateSong(getSettings().creativity);
+  setSongUI(P.song);
+  document.getElementById("chordName").style.opacity = "1";
+  updateTransport();
+
+})();
+</script>
+</body>
+</html>
