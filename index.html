@@ -275,6 +275,9 @@
       <label class="field">Eco <span class="val" id="ecoVal">30</span>
         <input type="range" id="eco" min="0" max="100" value="30">
       </label>
+      <label class="field">Calidez <span class="val" id="warmVal">65</span>
+        <input type="range" id="warm" min="0" max="100" value="65">
+      </label>
       <label class="field">Instrumento de la melodía
         <select id="inst">
           <option value="sine">Suave</option>
@@ -835,6 +838,7 @@
     } catch (e){ A.streamDest = null; }
 
     applyVolume();
+    applyTone();
   }
 
   function voice(o){
@@ -1008,6 +1012,7 @@
       volume: +document.getElementById("vol").value / 100,
       reverb: +document.getElementById("rev").value / 100,
       echo: +document.getElementById("eco").value / 100,
+      warmth: +document.getElementById("warm").value / 100,
       instrument: document.getElementById("inst").value,
       scale: document.getElementById("scale").value,
       style: document.getElementById("style").value,
@@ -1015,6 +1020,13 @@
       harmony: document.getElementById("swHarm").checked,
       drums: document.getElementById("swDrums").checked
     };
+  }
+
+  function applyTone(){
+    if (!A.ctx || !A.warmLP) return;
+    const w = getSettings().warmth;
+    A.warmLP.frequency.setTargetAtTime(9000 - w * 5600, A.ctx.currentTime, 0.06);
+    A.shelf.gain.setTargetAtTime(-6 * w, A.ctx.currentTime, 0.06);
   }
 
   function applyVolume(){
@@ -1570,6 +1582,7 @@
   const volEl = document.getElementById("vol");
   const revEl = document.getElementById("rev");
   const ecoEl = document.getElementById("eco");
+  const warmEl = document.getElementById("warm");
 
   function syncLabels(){
     document.getElementById("tempoVal").textContent = tempoEl.value;
@@ -1577,6 +1590,7 @@
     document.getElementById("volVal").textContent = volEl.value;
     document.getElementById("revVal").textContent = revEl.value;
     document.getElementById("ecoVal").textContent = ecoEl.value;
+    document.getElementById("warmVal").textContent = warmEl.value;
   }
 
   tempoEl.addEventListener("input", () => {
@@ -1587,6 +1601,7 @@
   volEl.addEventListener("input", () => { syncLabels(); applyVolume(); });
   revEl.addEventListener("input", syncLabels);
   ecoEl.addEventListener("input", syncLabels);
+  warmEl.addEventListener("input", () => { syncLabels(); applyTone(); });
 
   document.getElementById("swHarm").addEventListener("change", () => {
     toast(document.getElementById("swHarm").checked ? "Armonías activadas" : "Armonías desactivadas");
