@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compositor IA — sintetizador que crea canciones</title>
-<meta name="description" content="Sintetizador gratuito que compone canciones con armonías, en tu navegador. Sin instalar nada.">
+<meta name="description" content="Sintetizador gratuito que compone canciones con armonías, y ragas meditativos con sitar y tambores, en tu navegador. Sin instalar nada.">
+<meta property="og:title" content="Compositor IA — sintetizador que crea canciones">
+<meta property="og:description" content="Compón canciones con armonías y ragas meditativos con sitar, bansuri y tabla. Gratis, en tu navegador.">
+<meta property="og:image" content="caratula-buda.jpg">
+<meta property="og:type" content="website">
 <style>
   *{box-sizing:border-box}
   :root{
@@ -1201,7 +1205,9 @@
       '<span class="pill">' + song.keyLabel + '</span>' +
       '<span class="pill">' + song.tempo + ' BPM</span>' +
       '<span class="pill">' + song.bars.length + ' compases</span>';
-    document.getElementById("barInfo").textContent = "Presiona ▶ Reproducir para escucharla.";
+    document.getElementById("barInfo").textContent = P.playing
+      ? "Preparando…"
+      : "Presiona ▶ Reproducir para escucharla.";
     document.getElementById("chordName").style.opacity = "1";
     document.getElementById("chordName").textContent = song.bars[0] ? song.bars[0].chordName : "—";
   }
