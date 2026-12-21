@@ -154,6 +154,46 @@
   details{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
   summary{cursor:pointer;color:#cdc7f7;font-size:13.5px;font-weight:600}
   details p{color:var(--dim);font-size:13.5px;line-height:1.65;margin:9px 0 0}
+  /* ---------- carátula ---------- */
+  .cover{
+    position:relative;padding:0;overflow:hidden;
+    border:1px solid rgba(245,205,140,.25);
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  .cover img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+  .cover .veil{
+    position:absolute;inset:0;
+    background:linear-gradient(to top,
+      rgba(6,4,14,.96) 0%,
+      rgba(6,4,14,.86) 26%,
+      rgba(6,4,14,.45) 52%,
+      rgba(6,4,14,.05) 78%,
+      rgba(6,4,14,.18) 100%);
+  }
+  .cover-txt{position:absolute;left:0;right:0;bottom:0;padding:16px 18px 18px;max-width:660px}
+  .cover .tag{
+    display:inline-block;font-size:10.5px;letter-spacing:2.2px;text-transform:uppercase;
+    color:#f7dcaa;border:1px solid rgba(247,220,170,.45);border-radius:999px;
+    padding:4px 11px;margin-bottom:9px;font-weight:700;
+  }
+  .cover-title{
+    margin:0 0 8px;font-size:clamp(19px,3.1vw,29px);line-height:1.15;
+    color:#fff6e6;letter-spacing:-.4px;text-shadow:0 2px 14px rgba(0,0,0,.6);
+  }
+  .cover-quote{
+    margin:0 0 7px;font-size:clamp(13px,1.75vw,16px);line-height:1.5;
+    color:#f4e6cd;max-width:52ch;text-shadow:0 1px 10px rgba(0,0,0,.7);
+  }
+  .cover-attrib{margin:0 0 10px;font-size:11.5px;color:#cbb894;letter-spacing:.3px}
+  .cover-wish{
+    margin:0;font-size:clamp(12.5px,1.6vw,14.5px);color:#ffe9c2;font-weight:600;
+    text-shadow:0 1px 10px rgba(0,0,0,.75);
+  }
+  @media(max-width:560px){
+    .cover img{aspect-ratio:4/3}
+    .cover-txt{padding:12px 14px 14px}
+    .cover-quote{display:none}
+  }
   .foot{color:#7b76a0;font-size:12.5px;text-align:center;margin-top:24px;line-height:1.7}
   .toast{
     position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
@@ -171,8 +211,20 @@
 
   <header>
     <h1>Compositor IA</h1>
-    <p class="sub">Un sintetizador que inventa canciones con armonías, bajos, melodías y batería. Todo suena en tu navegador, sin instalar nada y sin costo.</p>
+    <p class="sub">Un sintetizador que inventa canciones con armonías, y también ragas meditativos con sitar, flauta y tambores. Todo suena en tu navegador, sin instalar nada y sin costo.</p>
   </header>
+
+  <section class="card cover">
+    <img src="caratula-buda.jpg" alt="Buda Sakyamuni representado como asceta delgado, sentado sobre un loto con halo dorado y las palmas abiertas en gesto de bienvenida.">
+    <div class="veil"></div>
+    <div class="cover-txt">
+      <span class="tag">Compositor IA</span>
+      <p class="cover-title">Bienvenido con compasión</p>
+      <p class="cover-quote">«El odio nunca cesa por el odio; solo cesa por el amor. Esta es la ley eterna.»</p>
+      <p class="cover-attrib">Dhammapada, versículo 5 — enseñanza del Buda</p>
+      <p class="cover-wish">Que todos los seres sean felices y vivan en paz.</p>
+    </div>
+  </section>
 
   <section class="card">
     <div class="transport">
@@ -233,15 +285,38 @@
           <option value="marimba">Marimba</option>
           <option value="bass">Bajo sintético</option>
           <option value="pad">Coros</option>
+          <option value="sitar">Sitar</option>
+          <option value="bansuri">Bansuri (flauta de bambú)</option>
+          <option value="bowl">Cuenco tibetano</option>
+          <option value="tanpura">Tanpura (bordón)</option>
         </select>
       </label>
-      <label class="field">Escala al componer
+      <label class="field">Estilo de composición
+        <select id="style">
+          <option value="occidental" selected>Occidental (acordes y melodía)</option>
+          <option value="budista">Budista / meditativo (ragas)</option>
+        </select>
+      </label>
+      <label class="field" id="scaleField">Escala al componer
         <select id="scale">
           <option value="random" selected>Automática (sorpréndeme)</option>
           <option value="mayor">Mayor (alegre)</option>
           <option value="menor">Menor (triste)</option>
           <option value="dórica">Dórica (misteriosa)</option>
           <option value="lidia">Lidia (soñadora)</option>
+        </select>
+      </label>
+      <label class="field hidden" id="ragaField">Raga
+        <select id="raga">
+          <option value="random" selected>Automático (sorpréndeme)</option>
+          <option value="Bhairav">Bhairav (alba, devocional)</option>
+          <option value="Yaman">Yaman (sereno, nocturno)</option>
+          <option value="Bhairavi">Bhairavi (compasivo, profundo)</option>
+          <option value="Kafi">Kafi (cálido, popular)</option>
+          <option value="Miyan ki Todi">Miyan ki Todi (anhelo)</option>
+          <option value="Malkauns">Malkauns (meditativo, grave)</option>
+          <option value="Bhoopali">Bhoopali (luminoso)</option>
+          <option value="Darbari Kanada">Darbari Kanada (majestuoso)</option>
         </select>
       </label>
     </div>
@@ -263,7 +338,8 @@
     <details>
       <summary>Cómo funciona y dónde se guardan tus canciones</summary>
       <p>La app usa composición generativa: elige una tonalidad y una escala, arma una progresión de acordes con reglas de armonía (por ejemplo, la tensión del quinto grado vuelve al primero), y escribe melodías que caen en notas del acorde en los tiempos fuertes. Cada canción tiene Estrofa, Coro, Estrofa, Coro y Final. La segunda voz canta una tercera diatónica por debajo, y en los coros se suma una tercera por encima.</p>
-      <p>Es armonía por reglas con azar controlado, no una red neuronal: funciona sin internet y gratis. Tus canciones se guardan en el almacenamiento de este navegador. Si borras los datos del navegador se pierden, así que usa «Exportar copia» de vez en cuando para tener un respaldo.</p>
+      <p>En el <b>modo budista</b> la composición cambia de lógica: en lugar de acordes occidentales usa <b>ragas</b>, las escalas melódicas de la tradición clásica de la India. La pieza tiene cuatro partes: <b>Alap</b> (sólo bordón y flauta), <b>Tema</b> (entra el sitar y la tabla), <b>Variación</b> (más densidad rítmica) y <b>Serenidad</b> (cierre lento con cuenco). El bordón sostiene la tónica (Sa) y la quinta (Pa) como una tanpura; la melodía se mueve por grados, descansa en Sa y Pa y lleva adornos rápidos que evocan el meend del sitar. Las percusiones imitan bols de tabla. Si eliges Sitar, Bansuri, Cuenco o Tanpura en el instrumento, ese timbre guía la melodía; si no, alternan sitar y flauta por sección.</p>
+      <p>Es composición por reglas con azar controlado, no una red neuronal: funciona sin internet y gratis. Tus canciones se guardan en el almacenamiento de este navegador. Si borras los datos del navegador se pierden, así que usa «Exportar copia» de vez en cuando para tener un respaldo.</p>
     </details>
   </section>
 
@@ -467,6 +543,147 @@
   }
 
   /* ============================================================
+     Ragas: modo budista / meditativo
+  ============================================================ */
+  const RAGAS = {
+    "Bhairav":        { steps: [0,1,4,5,7,8,11], mood: "alba, devocional" },
+    "Yaman":          { steps: [0,2,4,6,7,9,11], mood: "sereno, nocturno" },
+    "Bhairavi":       { steps: [0,1,3,5,7,8,10], mood: "compasivo, profundo" },
+    "Kafi":           { steps: [0,2,3,5,7,9,10], mood: "cálido, popular" },
+    "Miyan ki Todi":  { steps: [0,1,3,6,7,8,11], mood: "anhelo" },
+    "Malkauns":       { steps: [0,3,5,8,10],     mood: "meditativo, grave" },
+    "Bhoopali":       { steps: [0,2,4,7,9],      mood: "luminoso" },
+    "Darbari Kanada": { steps: [0,2,3,5,7,8,10], mood: "majestuoso" }
+  };
+
+  function scaleNoteN(base, steps, idx){
+    const n = steps.length;
+    const oct = Math.floor(idx / n);
+    const i = ((idx % n) + n) % n;
+    return base + steps[i] + 12 * oct;
+  }
+
+  function nearestClassN(idx, classes, n){
+    for (let d = 0; d <= n; d++){
+      for (const cand of [idx - d, idx + d]){
+        const pc = ((cand % n) + n) % n;
+        if (classes.indexOf(pc) !== -1) return cand;
+      }
+    }
+    return idx;
+  }
+
+  // frase melódica de raga: movimiento por grados, reposo en Sa y Pa, adornos
+  function genRagaBar(steps, base, st, density){
+    const n = steps.length;
+    const fifthIdx = steps.indexOf(7);
+    const resting = fifthIdx >= 0 ? [0, fifthIdx] : [0, Math.floor(n / 2)];
+
+    let pos;
+    if (density < 0.4)      pos = pick([[0,2],[0,2.5],[0,1.5,3],[0,2,3]]);
+    else if (density < 0.75) pos = pick([[0,1,2,3],[0,1,1.5,3],[0,1.5,2,3],[0,0.5,2,3]]);
+    else                    pos = pick([[0,0.5,1,1.5,2,3],[0,0.5,1,2,2.5,3],[0,0.75,1.5,2,2.5,3.5]]);
+
+    const out = [];
+    for (let i = 0; i < pos.length; i++){
+      const t = pos[i];
+      const strong = Number.isInteger(t) && t % 2 === 0;
+      const next = (i + 1 < pos.length) ? pos[i + 1] : 4;
+      const gap = next - t;
+
+      // descenso característico, con retorno ascendente ocasional
+      let step;
+      if (Math.random() < 0.62) step = -1;
+      else step = Math.random() < 0.62 ? 1 : 2;
+      if (!strong && Math.random() < 0.16) step = pick([-2, 2, -3]);
+
+      st.idx = clamp(st.idx + step, 0, n + 3);
+      if (strong) st.idx = clamp(nearestClassN(st.idx, resting, n), 0, n + 3);
+
+      let mainT = t;
+      let dur = Math.max(0.2, gap * 0.94);
+
+      // adorno rápido antes de la nota (evoca el meend del sitar)
+      if (Math.random() < 0.25 && gap > 0.55 && st.idx > 0){
+        const gm = fitRange(scaleNoteN(base, steps, st.idx + 1), 60, 92);
+        out.push({ t: t, midi: gm, dur: 0.1, vel: 0.45, grace: true });
+        mainT = t + 0.12;
+        dur = Math.max(0.2, dur - 0.12);
+      }
+
+      out.push({
+        t: mainT,
+        midi: fitRange(scaleNoteN(base, steps, st.idx), 58, 92),
+        dur: dur,
+        vel: strong ? 0.95 : 0.7
+      });
+    }
+    return out;
+  }
+
+  function generateRagaSong(creativity, ragaChoice){
+    const ragaName = (ragaChoice && RAGAS[ragaChoice]) ? ragaChoice : pick(Object.keys(RAGAS));
+    const steps = RAGAS[ragaName].steps;
+    const pc = pick([0,2,4,5,7,9,10,3,8]);
+    const keyRoot = 36 + pc;
+    const tempo = Math.round(rnd(58, 80));
+    const base = keyRoot + 24;
+    const sa = keyRoot + 24;
+    const paIdx = steps.indexOf(7);
+    const drone = [sa, paIdx >= 0 ? sa + 7 : sa + steps[Math.floor(steps.length / 2)]];
+    const tonicName = NOTE_NAMES[pc];
+
+    const sections = [
+      { name: "Alap",      n: 4, drums: "alap",      energy: 0,   density: 0.24, lead: "bansuri" },
+      { name: "Tema",      n: 4, drums: "tema",      energy: 0.5, density: 0.55, lead: "sitar" },
+      { name: "Variación", n: 4, drums: "variacion", energy: 1,   density: 0.88, lead: "sitar" },
+      { name: "Serenidad", n: 4, drums: "serenidad", energy: 0.2, density: 0.32, lead: "bansuri" }
+    ];
+
+    const bars = [];
+    const st = { idx: steps.length };
+    const densBase = clamp(creativity, 0, 1);
+
+    sections.forEach(sec => {
+      for (let b = 0; b < sec.n; b++){
+        const density = clamp(sec.density + (densBase - 0.5) * 0.35, 0.08, 1);
+        const melody = genRagaBar(steps, base, st, density);
+        bars.push({
+          section: sec.name,
+          energy: sec.energy,
+          drums: sec.drums,
+          lead: sec.lead,
+          chordName: ragaName,
+          chordNotes: [],
+          bassMidi: keyRoot,
+          drone: drone,
+          bowl: (b === 0),
+          melody: melody,
+          harm: []
+        });
+      }
+    });
+
+    return {
+      id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      root: keyRoot,
+      style: "budista",
+      raga: ragaName,
+      tonicName: tonicName,
+      scaleName: ragaName,
+      keyLabel: "Raga " + ragaName + " · Sa " + tonicName,
+      tempo: tempo,
+      bars: bars
+    };
+  }
+
+  function composeSong(){
+    const s = getSettings();
+    if (s.style === "budista") return generateRagaSong(s.creativity, s.raga);
+    return generateSong(s.creativity, s.scale);
+  }
+
+  /* ============================================================
      Audio
   ============================================================ */
   const A = {
@@ -618,7 +835,11 @@
     pluck:    { stack: [{type:"sawtooth", ratio:1, gain:0.5, detune:-4}, {type:"triangle", ratio:1, gain:0.45, detune:5}], attack:0.005, release:0.12, cutoff:1900, gain:1 },
     marimba:  { stack: [{type:"sine", ratio:1, gain:1}, {type:"sine", ratio:3.93, gain:0.2}, {type:"sine", ratio:9.2, gain:0.05}], attack:0.004, release:0.15, cutoff:4200, gain:1 },
     bass:     { stack: [{type:"square", ratio:1, gain:0.38}, {type:"sine", ratio:0.5, gain:0.6}], attack:0.008, release:0.1, cutoff:900, gain:1.05 },
-    pad:      { stack: [{type:"triangle", ratio:1, gain:0.4, detune:-8}, {type:"triangle", ratio:1, gain:0.4, detune:8}, {type:"sine", ratio:2, gain:0.1}], attack:0.3, release:0.6, sustain:true, cutoff:2600, gain:0.8 }
+    pad:      { stack: [{type:"triangle", ratio:1, gain:0.4, detune:-8}, {type:"triangle", ratio:1, gain:0.4, detune:8}, {type:"sine", ratio:2, gain:0.1}], attack:0.3, release:0.6, sustain:true, cutoff:2600, gain:0.8 },
+    sitar:    { stack: [{type:"sawtooth", ratio:1, gain:0.5}, {type:"sawtooth", ratio:2, gain:0.15}, {type:"triangle", ratio:1, gain:0.4, detune:5}], attack:0.005, release:0.5, cutoff:3000, gain:1 },
+    bansuri:  { stack: [{type:"triangle", ratio:1, gain:0.7}, {type:"sine", ratio:1, gain:0.45, detune:5}], attack:0.09, release:0.3, sustain:true, cutoff:2600, gain:0.95 },
+    bowl:     { stack: [{type:"sine", ratio:1, gain:0.6}, {type:"sine", ratio:2.7, gain:0.28}, {type:"sine", ratio:5.4, gain:0.14}, {type:"sine", ratio:8.1, gain:0.06}], attack:0.01, release:2.4, sustain:true, cutoff:7000, gain:0.8 },
+    tanpura:  { stack: [{type:"sawtooth", ratio:1, gain:0.4, detune:-6}, {type:"sawtooth", ratio:1, gain:0.4, detune:7}, {type:"sine", ratio:2, gain:0.1}], attack:0.5, release:1.2, sustain:true, cutoff:1400, gain:0.7 }
   };
 
   function drumKick(t, gain){
@@ -712,6 +933,8 @@
       echo: +document.getElementById("eco").value / 100,
       instrument: document.getElementById("inst").value,
       scale: document.getElementById("scale").value,
+      style: document.getElementById("style").value,
+      raga: document.getElementById("raga").value,
       harmony: document.getElementById("swHarm").checked,
       drums: document.getElementById("swDrums").checked
     };
@@ -723,7 +946,7 @@
     A.master.gain.setTargetAtTime(v * 0.9, A.ctx.currentTime, 0.05);
   }
 
-  function scheduleBar(bar, t, barDur, idx, song){
+  function scheduleWesternBar(bar, t, barDur, idx, song){
     const s = getSettings();
     const beat = barDur / 4;
 
@@ -791,6 +1014,109 @@
       pat.tom.forEach(s16 => drumTom(t + s16 * step, 0.3));
     }
 
+  }
+
+  /* --- percusión: tabla y cuenco --- */
+  function tablaDha(t, gain){
+    if (!A.ctx) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(64, t + 0.1);
+    g.gain.setValueAtTime(Math.max(0.001, gain || 0.5), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.connect(g); g.connect(A.master);
+    o.start(t); o.stop(t + 0.5);
+    noiseHit(t, (gain || 0.5) * 0.1, 0.05, 900);
+  }
+
+  function tablaTin(t, gain){
+    if (!A.ctx) return;
+    t = Math.max(t, A.ctx.currentTime + 0.001);
+    const o = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(336, t);
+    o.frequency.exponentialRampToValueAtTime(302, t + 0.5);
+    g.gain.setValueAtTime(Math.max(0.001, gain || 0.2), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(A.master);
+    o.start(t); o.stop(t + 0.6);
+  }
+
+  function tablaNa(t, gain){
+    noiseHit(t, gain || 0.15, 0.06, 3200);
+  }
+
+  const TABLA = {
+    alap:      { dha: [],           tin: [],     na: [] },
+    tema:      { dha: [0,8],        tin: [4,12], na: [6,14] },
+    variacion: { dha: [0,6,8,14],   tin: [4,12], na: [2,7,10,15] },
+    serenidad: { dha: [0,8],        tin: [12],   na: [] }
+  };
+
+  function scheduleRagaBar(bar, t, barDur, idx, song){
+    const s = getSettings();
+    const beat = barDur / 4;
+
+    // bordón continuo sobre Sa y Pa (tanpura)
+    (bar.drone || []).forEach((m, i) => {
+      voice({
+        t: t, midi: m, dur: barDur * 1.04,
+        type: "sawtooth", oscs: 2, detune: 7,
+        gain: i === 0 ? 0.05 : 0.032,
+        attack: 0.8, release: 1.2, sustain: true,
+        cutoff: 1300, rev: s.reverb * 0.5
+      });
+    });
+
+    // melodía: manda el instrumento elegido si es de la India; si no, sitar y bansuri por sección
+    const indio = (s.instrument === "sitar" || s.instrument === "bansuri" ||
+                   s.instrument === "bowl" || s.instrument === "tanpura") ? s.instrument : null;
+    const lead = INSTRUMENTS[indio || bar.lead] || INSTRUMENTS.sitar;
+    bar.melody.forEach(n => {
+      voice({
+        t: t + n.t * beat,
+        midi: n.midi,
+        dur: n.dur * beat,
+        stack: lead.stack,
+        attack: n.grace ? 0.004 : lead.attack,
+        release: n.grace ? 0.07 : lead.release,
+        sustain: n.grace ? false : !!lead.sustain,
+        cutoff: lead.cutoff,
+        gain: (n.grace ? 0.05 : 0.11) * (lead.gain || 1) * (0.6 + n.vel * 0.5),
+        rev: s.reverb * 0.5, dly: s.echo * 0.28
+      });
+    });
+
+    // cuenco al abrir cada sección
+    if (bar.bowl){
+      const b = INSTRUMENTS.bowl;
+      voice({
+        t: t,
+        midi: (bar.drone && bar.drone[0] ? bar.drone[0] + 12 : 84),
+        dur: barDur * 0.9,
+        stack: b.stack, attack: 0.01, release: b.release, sustain: true,
+        cutoff: b.cutoff, gain: 0.09, rev: s.reverb * 0.85
+      });
+    }
+
+    // tabla
+    if (s.drums){
+      const pat = TABLA[bar.drums] || TABLA.tema;
+      const step = barDur / 16;
+      pat.dha.forEach(s16 => tablaDha(t + s16 * step, 0.5));
+      pat.tin.forEach(s16 => tablaTin(t + s16 * step, 0.2));
+      pat.na.forEach(s16 => tablaNa(t + s16 * step, 0.13));
+    }
+  }
+
+  function scheduleBar(bar, t, barDur, idx, song){
+    if (song && song.style === "budista") scheduleRagaBar(bar, t, barDur, idx, song);
+    else scheduleWesternBar(bar, t, barDur, idx, song);
+
     // actualizar pantalla justo cuando empieza el compás
     const delayMs = Math.max(0, (t - A.ctx.currentTime) * 1000);
     const token = ++P.uiToken;
@@ -812,7 +1138,7 @@
         if (P.loop){
           P.barIdx = 0;
         } else if (P.autoNext){
-          const ns = generateSong(getSettings().creativity, getSettings().scale);
+          const ns = composeSong();
           P.song = ns;
           P.barIdx = 0;
           setSongUI(ns);
@@ -885,7 +1211,8 @@
     el.textContent = bar.chordName;
     el.style.opacity = "1";
     document.getElementById("barInfo").textContent =
-      bar.section + " · compás " + (idx + 1) + " de " + song.bars.length;
+      bar.section + " · compás " + (idx + 1) + " de " + song.bars.length +
+      (song.style === "budista" && song.tonicName ? " · Sa = " + song.tonicName : "");
   }
 
   function updateTransport(){
@@ -1189,8 +1516,17 @@
     toast(document.getElementById("swDrums").checked ? "Batería activada" : "Batería desactivada");
   });
 
+  document.getElementById("style").addEventListener("change", () => {
+    const budista = document.getElementById("style").value === "budista";
+    document.getElementById("ragaField").classList.toggle("hidden", !budista);
+    document.getElementById("scaleField").classList.toggle("hidden", budista);
+    toast(budista
+      ? "Modo budista: ragas con sitar, bansuri, tabla y cuenco"
+      : "Modo occidental: acordes y melodía");
+  });
+
   document.getElementById("btnCompose").addEventListener("click", () => {
-    const song = generateSong(getSettings().creativity, getSettings().scale);
+    const song = composeSong();
     playSong(song, { autoNext: true });
     toast("Componiendo en " + song.keyLabel);
   });
@@ -1201,7 +1537,7 @@
       return;
     }
     if (!P.song){
-      const s = generateSong(getSettings().creativity, getSettings().scale);
+      const s = composeSong();
       playSong(s, { autoNext: true });
       return;
     }
@@ -1226,7 +1562,7 @@
   ============================================================ */
   syncLabels();
   renderSongs();
-  P.song = generateSong(getSettings().creativity, getSettings().scale);
+  P.song = composeSong();
   setSongUI(P.song);
   document.getElementById("chordName").style.opacity = "1";
   updateTransport();
